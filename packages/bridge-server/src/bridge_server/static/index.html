@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bridge</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <header class="top">
+    <strong class="brand">Bridge</strong>
+    <nav>
+      <button class="tab active" data-view="goals">Obiettivi</button>
+      <button class="tab" data-view="actions">Azioni</button>
+    </nav>
+    <span id="runtime" class="muted"></span>
+    <button id="stop-all" class="danger" title="Ferma tutti gli obiettivi e tutti i comandi">Ferma tutto</button>
+  </header>
+
+  <main id="view-goals" class="layout">
+    <aside class="sidebar">
+      <form id="new-goal" class="card">
+        <label for="goal-text">Nuovo obiettivo</label>
+        <textarea id="goal-text" rows="4" placeholder="Cosa deve fare l'agente?" required></textarea>
+        <input id="goal-model" placeholder="Modello (vuoto = predefinito)">
+        <input id="goal-files" type="file" multiple>
+        <button type="submit" class="primary">Avvia</button>
+        <p id="new-goal-error" class="error" hidden></p>
+      </form>
+      <ul id="goal-list" class="list"></ul>
+    </aside>
+    <section class="detail">
+      <div id="goal-empty" class="empty">Scegli un obiettivo o creane uno.</div>
+      <div id="goal-detail" hidden>
+        <div class="goal-head">
+          <div>
+            <h1 id="goal-title"></h1>
+            <span id="goal-status" class="badge"></span>
+            <span id="goal-model-label" class="muted"></span>
+          </div>
+          <button id="goal-stop" class="danger">Ferma</button>
+        </div>
+        <ol id="timeline" class="timeline"></ol>
+        <form id="directive" class="directive">
+          <input id="directive-text" placeholder="Nuova direttiva per l'agente..." autocomplete="off">
+          <button type="submit" class="primary">Invia</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <main id="view-actions" class="layout" hidden>
+    <aside class="sidebar">
+      <ul id="action-list" class="list"></ul>
+    </aside>
+    <section class="detail">
+      <div id="action-empty" class="empty">Le azioni create dagli agenti compaiono qui.</div>
+      <div id="action-detail" hidden></div>
+    </section>
+  </main>
+
+  <script src="/assets/app.js" type="module"></script>
+</body>
+</html>
