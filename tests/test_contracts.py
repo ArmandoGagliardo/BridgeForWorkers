@@ -126,7 +126,7 @@ def test_make_event_produces_valid_cloudevent(event_type: str) -> None:
 @pytest.mark.parametrize(
     ("event_type", "data"),
     [
-        ("bridge.tool.called", {"call_id": "c1", "tool": "has.dot", "arguments": {}}),
+        ("bridge.tool.called", {"call_id": "c1", "tool": "env_info"}),
         ("bridge.exec.finished", {"exec_id": "e1", "reason": "crashed"}),
         ("bridge.goal.created", {"goal_id": "g1"}),
         ("bridge.error", {"message": "x", "extra": 1}),
