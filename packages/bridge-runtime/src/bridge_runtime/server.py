@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Mapping
+from pathlib import Path
 from typing import Any
 
 import anyio.to_thread
@@ -17,17 +18,42 @@ from jsonschema import Draft202012Validator
 from mcp import types
 from mcp.server.lowlevel import Server
 
-from . import __version__
+from . import __version__, files
+from .execution import ExecRegistry
 from .sysinfo import collect_env_info
 
 ToolImpl = Callable[[dict[str, Any]], dict[str, Any]]
 
 # Fase della roadmap implementata da questo runtime.
-RUNTIME_PHASE = 0
+RUNTIME_PHASE = 1
 
-DEFAULT_TOOLS: dict[str, ToolImpl] = {
-    "env_info": lambda _args: collect_env_info(),
-}
+
+def default_workspace() -> Path:
+    return Path.home() / "BridgeWorkspace"
+
+
+def machine_tools(workspace: Path, execs: ExecRegistry) -> dict[str, ToolImpl]:
+    """Primitive della macchina. ``workspace`` e' la base dei percorsi relativi."""
+    workspace.mkdir(parents=True, exist_ok=True)
+
+    def exec_stop(args: dict[str, Any]) -> dict[str, Any]:
+        if args.get("all"):
+            return {"stopped": execs.stop_all()}
+        result = execs.stop(args["exec_id"])
+        return {"stopped": [result["exec_id"]] if result["stopped"] else []}
+
+    return {
+        "env_info": lambda _args: collect_env_info(),
+        "exec_run": lambda args: execs.run(args, workspace),
+        "exec_stop": exec_stop,
+        "fs_read": lambda args: files.fs_read(args, workspace),
+        "fs_write": lambda args: files.fs_write(args, workspace),
+        "fs_list": lambda args: files.fs_list(args, workspace),
+        "fs_move": lambda args: files.fs_move(args, workspace),
+        "fs_delete": lambda args: files.fs_delete(args, workspace),
+        "proc_list": files.proc_list,
+        "proc_kill": files.proc_kill,
+    }
 
 
 class _BoundTool:
@@ -58,7 +84,9 @@ def bind_tools(impls: Mapping[str, ToolImpl], phase: int = RUNTIME_PHASE) -> dic
     return {name: _BoundTool(catalog[name], impl) for name, impl in impls.items()}
 
 
-def build_server(impls: Mapping[str, ToolImpl] = DEFAULT_TOOLS, phase: int = RUNTIME_PHASE) -> Server[Any]:
+def build_server(impls: Mapping[str, ToolImpl] | None = None, phase: int = RUNTIME_PHASE) -> Server[Any]:
+    if impls is None:
+        impls = machine_tools(default_workspace(), ExecRegistry())
     tools = bind_tools(impls, phase)
 
     async def on_list_tools(_ctx: Any, _params: types.PaginatedRequestParams | None) -> types.ListToolsResult:
@@ -88,7 +116,7 @@ def build_server(impls: Mapping[str, ToolImpl] = DEFAULT_TOOLS, phase: int = RUN
     return Server(
         "bridge-runtime",
         version=__version__,
-        instructions="Primitive di questa macchina. Usa env_info per sapere su che sistema stai operando.",
+        instructions="Primitives of this machine. Call env_info first to learn the operating system; relative paths resolve against the runtime workspace.",
         on_list_tools=on_list_tools,
         on_call_tool=on_call_tool,
     )

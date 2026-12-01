@@ -4,7 +4,7 @@ Infrastruttura che collega qualsiasi modello AI alle macchine su cui deve lavora
 
 Obiettivi e roadmap: vedi il documento di progetto "Universal AI Execution Bridge — Obiettivi e Roadmap".
 
-Stato: **Fase 0 (fondamenta)**. Ci sono i contratti, un runtime MCP con il primo strumento reale (`env_info`), il gateway verso i provider e i test.
+Stato: **Fase 1 in corso**. Il runtime espone le primitive della macchina: `env_info`, `exec_run`, `exec_stop`, `fs_read`, `fs_write`, `fs_list`, `fs_move`, `fs_delete`, `proc_list`, `proc_kill`.
 
 ## Struttura
 
@@ -39,7 +39,10 @@ Su Linux e macOS: `curl -LsSf https://astral.sh/uv/install.sh | sh`, poi `uv syn
 ```powershell
 uv run python -m bridge_runtime                    # MCP su http://127.0.0.1:8765/mcp
 uv run python -m bridge_runtime --transport stdio  # per client MCP che avviano il processo
+uv run python -m bridge_runtime --workspace D:\Lavoro  # base dei percorsi relativi (default ~/BridgeWorkspace)
 ```
+
+I comandi girano con i permessi dell'utente che avvia il runtime. `exec_run` usa PowerShell su Windows e bash altrove; timeout e `exec_stop` terminano l'intero albero di processi.
 
 Ascolta solo in locale per default. Qualsiasi client MCP (es. Claude Desktop, MCP Inspector) puo' collegarsi.
 

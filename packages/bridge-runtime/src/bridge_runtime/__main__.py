@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 
 import anyio
 
@@ -12,11 +13,15 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--transport", choices=["http", "stdio"], default="http")
     parser.add_argument("--host", default="127.0.0.1", help="indirizzo di ascolto per http (default: solo locale)")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--workspace", type=Path, default=None,
+                        help="base dei percorsi relativi e cartella di lavoro dei comandi (default: ~/BridgeWorkspace)")
     args = parser.parse_args(argv)
 
-    from .server import build_server
+    from .execution import ExecRegistry
+    from .server import build_server, default_workspace, machine_tools
 
-    server = build_server()
+    workspace = (args.workspace or default_workspace()).expanduser().resolve()
+    server = build_server(machine_tools(workspace, ExecRegistry()))
     if args.transport == "stdio":
         from mcp.server.stdio import stdio_server
 
