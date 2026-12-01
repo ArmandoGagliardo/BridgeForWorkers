@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bridge.local/schemas/tool-catalog/1.json",
+  "title": "Catalogo delle primitive del runtime",
+  "description": "Elenco degli strumenti MCP che un Execution Runtime espone. 'phase' indica la fase della roadmap in cui lo strumento diventa disponibile; un runtime non espone strumenti assenti dal catalogo.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "tools"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "tools": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "phase", "description", "input_schema"],
+        "properties": {
+          "name": {
+            "description": "Compatibile con i nomi di funzione OpenAI e con i nomi di strumento MCP.",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{1,63}$"
+          },
+          "phase": { "type": "integer", "minimum": 0, "maximum": 6 },
+          "description": { "type": "string", "minLength": 10 },
+          "input_schema": {
+            "type": "object",
+            "required": ["type"],
+            "properties": { "type": { "const": "object" } }
+          },
+          "output_schema": {
+            "type": "object",
+            "required": ["type"],
+            "properties": { "type": { "const": "object" } }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,43 @@
+schema_version: 1
+id: text_word_count
+version: 1.0.0
+description: Conta parole, righe e caratteri di un file di testo UTF-8 e restituisce le parole piu' frequenti.
+kind: python
+entrypoint: main.py:run
+parameters:
+  type: object
+  additionalProperties: false
+  required: [path]
+  properties:
+    path: {type: string, description: Percorso del file di testo}
+    top: {type: integer, minimum: 0, maximum: 100, default: 5}
+outputs:
+  type: object
+  required: [words, lines, characters, most_common]
+  properties:
+    words: {type: integer}
+    lines: {type: integer}
+    characters: {type: integer}
+    most_common:
+      type: array
+      items:
+        type: object
+        properties:
+          word: {type: string}
+          count: {type: integer}
+dependencies:
+  python: []
+  system: []
+  actions: []
+compatibility:
+  os: [windows, linux, macos]
+verification:
+  command: python test_main.py
+  timeout_seconds: 60
+examples:
+  - description: Le 3 parole piu' frequenti di un file
+    parameters: {path: C:/dati/note.txt, top: 3}
+provenance:
+  created_by: human
+  created_at: "2026-12-01T00:00:00Z"
+  parent_version: null

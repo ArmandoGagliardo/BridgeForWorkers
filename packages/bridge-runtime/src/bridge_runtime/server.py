@@ -1,0 +1,94 @@
+"""Server MCP del runtime.
+
+Schemi di input e output vengono dal catalogo in bridge_contracts, non dalle firme
+Python: il catalogo e' il contratto, e il server rifiuta di partire se espone uno
+strumento che il catalogo non conosce.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable, Mapping
+from typing import Any
+
+import anyio.to_thread
+from bridge_contracts import tools_up_to_phase
+from jsonschema import Draft202012Validator
+from mcp import types
+from mcp.server.lowlevel import Server
+
+from . import __version__
+from .sysinfo import collect_env_info
+
+ToolImpl = Callable[[dict[str, Any]], dict[str, Any]]
+
+# Fase della roadmap implementata da questo runtime.
+RUNTIME_PHASE = 0
+
+DEFAULT_TOOLS: dict[str, ToolImpl] = {
+    "env_info": lambda _args: collect_env_info(),
+}
+
+
+class _BoundTool:
+    def __init__(self, spec: dict[str, Any], impl: ToolImpl):
+        self.spec = spec
+        self.impl = impl
+        self.input_validator = Draft202012Validator(spec["input_schema"])
+        self.output_validator = Draft202012Validator(spec["output_schema"]) if "output_schema" in spec else None
+
+    def as_mcp(self) -> types.Tool:
+        return types.Tool(
+            name=self.spec["name"],
+            description=self.spec["description"],
+            input_schema=self.spec["input_schema"],
+            output_schema=self.spec.get("output_schema"),
+        )
+
+
+def _error(message: str) -> types.CallToolResult:
+    return types.CallToolResult(content=[types.TextContent(type="text", text=message)], is_error=True)
+
+
+def bind_tools(impls: Mapping[str, ToolImpl], phase: int = RUNTIME_PHASE) -> dict[str, _BoundTool]:
+    catalog = tools_up_to_phase(phase)
+    unknown = sorted(set(impls) - set(catalog))
+    if unknown:
+        raise ValueError(f"strumenti assenti dal catalogo fino alla fase {phase}: {', '.join(unknown)}")
+    return {name: _BoundTool(catalog[name], impl) for name, impl in impls.items()}
+
+
+def build_server(impls: Mapping[str, ToolImpl] = DEFAULT_TOOLS, phase: int = RUNTIME_PHASE) -> Server[Any]:
+    tools = bind_tools(impls, phase)
+
+    async def on_list_tools(_ctx: Any, _params: types.PaginatedRequestParams | None) -> types.ListToolsResult:
+        return types.ListToolsResult(tools=[t.as_mcp() for t in tools.values()])
+
+    async def on_call_tool(_ctx: Any, params: types.CallToolRequestParams) -> types.CallToolResult:
+        tool = tools.get(params.name)
+        if tool is None:
+            return _error(f"strumento sconosciuto: {params.name}")
+        arguments = dict(params.arguments or {})
+        problems = [f"{'/'.join(map(str, e.absolute_path)) or '<root>'}: {e.message}" for e in tool.input_validator.iter_errors(arguments)]
+        if problems:
+            return _error("argomenti non validi:\n" + "\n".join(problems))
+        try:
+            result = await anyio.to_thread.run_sync(tool.impl, arguments)
+        except Exception as e:  # l'errore torna all'agente come risultato, non chiude il server
+            return _error(f"{type(e).__name__}: {e}")
+        if tool.output_validator is not None:
+            problems = [e.message for e in tool.output_validator.iter_errors(result)]
+            if problems:
+                return _error(f"il runtime ha prodotto un output fuori contratto per {params.name}: {problems[0]}")
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=json.dumps(result, ensure_ascii=False))],
+            structured_content=result,
+        )
+
+    return Server(
+        "bridge-runtime",
+        version=__version__,
+        instructions="Primitive di questa macchina. Usa env_info per sapere su che sistema stai operando.",
+        on_list_tools=on_list_tools,
+        on_call_tool=on_call_tool,
+    )

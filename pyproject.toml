@@ -1,0 +1,33 @@
+[project]
+name = "bridge"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "bridge-contracts",
+    "bridge-gateway",
+    "bridge-runtime",
+]
+
+[tool.uv.workspace]
+members = [
+    "packages/bridge-contracts",
+    "packages/bridge-runtime",
+    "packages/bridge-gateway",
+]
+
+[tool.uv.sources]
+bridge-contracts = { workspace = true }
+bridge-runtime = { workspace = true }
+bridge-gateway = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = ["e2e_model: richiede un modello reale (OPENAI_API_KEY o BRIDGE_E2E_MODEL)"]

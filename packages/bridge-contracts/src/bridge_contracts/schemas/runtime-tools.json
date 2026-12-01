@@ -1,0 +1,361 @@
+{
+  "schema_version": 1,
+  "tools": [
+    {
+      "name": "env_info",
+      "phase": 0,
+      "description": "Describe the machine this runtime runs on: operating system, CPU, memory, disks, GPUs, Python and current user. Call it before choosing commands, paths or software.",
+      "input_schema": { "type": "object", "properties": {}, "additionalProperties": false },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["hostname", "os", "os_release", "os_version", "architecture", "cpu_logical", "cpu_physical", "memory_total_bytes", "memory_available_bytes", "disks", "gpus", "python", "user", "home"],
+        "properties": {
+          "hostname": { "type": "string" },
+          "os": { "enum": ["windows", "linux", "macos"] },
+          "os_release": { "type": "string" },
+          "os_version": { "type": "string" },
+          "architecture": { "type": "string" },
+          "cpu_logical": { "type": ["integer", "null"], "minimum": 1 },
+          "cpu_physical": { "type": ["integer", "null"], "minimum": 1 },
+          "memory_total_bytes": { "type": "integer", "minimum": 0 },
+          "memory_available_bytes": { "type": "integer", "minimum": 0 },
+          "disks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["mountpoint", "fstype", "total_bytes", "free_bytes"],
+              "properties": {
+                "mountpoint": { "type": "string" },
+                "fstype": { "type": "string" },
+                "total_bytes": { "type": "integer", "minimum": 0 },
+                "free_bytes": { "type": "integer", "minimum": 0 }
+              }
+            }
+          },
+          "gpus": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "source"],
+              "properties": {
+                "name": { "type": "string" },
+                "memory_total_mb": { "type": ["integer", "null"], "minimum": 0 },
+                "driver_version": { "type": ["string", "null"] },
+                "source": { "enum": ["nvidia-smi", "win32_videocontroller", "system_profiler"] }
+              }
+            }
+          },
+          "python": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["version", "executable"],
+            "properties": {
+              "version": { "type": "string" },
+              "executable": { "type": "string" }
+            }
+          },
+          "user": { "type": "string" },
+          "home": { "type": "string" }
+        }
+      }
+    },
+    {
+      "name": "exec_run",
+      "phase": 1,
+      "description": "Run a command in a shell on this machine and wait for it to finish or time out. Output is captured; long output is truncated from the middle.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["command"],
+        "properties": {
+          "command": { "type": "string", "minLength": 1 },
+          "shell": { "enum": ["auto", "powershell", "cmd", "bash", "sh"], "default": "auto" },
+          "cwd": { "type": "string" },
+          "env": { "type": "object", "additionalProperties": { "type": "string" } },
+          "stdin": { "type": "string" },
+          "timeout_seconds": { "type": "integer", "minimum": 1, "maximum": 86400, "default": 300 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["exec_id", "reason", "exit_code", "stdout", "stderr", "truncated"],
+        "properties": {
+          "exec_id": { "type": "string" },
+          "reason": { "enum": ["exited", "timeout", "stopped", "failed_to_start"] },
+          "exit_code": { "type": ["integer", "null"] },
+          "stdout": { "type": "string" },
+          "stderr": { "type": "string" },
+          "truncated": { "type": "boolean" }
+        }
+      }
+    },
+    {
+      "name": "exec_stop",
+      "phase": 1,
+      "description": "Stop a running command started with exec_run, including all of its child processes.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["exec_id"],
+        "properties": { "exec_id": { "type": "string", "minLength": 1 } }
+      }
+    },
+    {
+      "name": "fs_read",
+      "phase": 1,
+      "description": "Read a file. Text files are returned as text; use encoding=base64 for binary files. offset and limit are in bytes.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "encoding": { "enum": ["text", "base64"], "default": "text" },
+          "offset": { "type": "integer", "minimum": 0, "default": 0 },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 10485760, "default": 1048576 }
+        }
+      }
+    },
+    {
+      "name": "fs_write",
+      "phase": 1,
+      "description": "Create or overwrite a file, or append to it. Parent directories are created.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "content"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "content": { "type": "string" },
+          "encoding": { "enum": ["text", "base64"], "default": "text" },
+          "append": { "type": "boolean", "default": false }
+        }
+      }
+    },
+    {
+      "name": "fs_list",
+      "phase": 1,
+      "description": "List the entries of a directory, optionally recursively and filtered by a glob pattern.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "pattern": { "type": "string", "default": "*" },
+          "recursive": { "type": "boolean", "default": false },
+          "max_entries": { "type": "integer", "minimum": 1, "maximum": 100000, "default": 1000 }
+        }
+      }
+    },
+    {
+      "name": "fs_move",
+      "phase": 1,
+      "description": "Move or rename a file or directory.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "destination"],
+        "properties": {
+          "source": { "type": "string", "minLength": 1 },
+          "destination": { "type": "string", "minLength": 1 },
+          "overwrite": { "type": "boolean", "default": false }
+        }
+      }
+    },
+    {
+      "name": "fs_delete",
+      "phase": 1,
+      "description": "Delete a file, or a directory when recursive is true.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "recursive": { "type": "boolean", "default": false }
+        }
+      }
+    },
+    {
+      "name": "proc_list",
+      "phase": 1,
+      "description": "List running processes with pid, name, command line and memory use, optionally filtered by name.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name_contains": { "type": "string" },
+          "max_entries": { "type": "integer", "minimum": 1, "maximum": 10000, "default": 500 }
+        }
+      }
+    },
+    {
+      "name": "proc_kill",
+      "phase": 1,
+      "description": "Terminate a process by pid, optionally with all of its children.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pid"],
+        "properties": {
+          "pid": { "type": "integer", "minimum": 1 },
+          "tree": { "type": "boolean", "default": true }
+        }
+      }
+    },
+    {
+      "name": "action_search",
+      "phase": 1,
+      "description": "Search registered actions by meaning and keywords. Returns the best matches with id, version, description and compatibility.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["query"],
+        "properties": {
+          "query": { "type": "string", "minLength": 1 },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 50, "default": 10 },
+          "include_drafts": { "type": "boolean", "default": false }
+        }
+      }
+    },
+    {
+      "name": "action_get",
+      "phase": 1,
+      "description": "Return the manifest, source files and verification history of an action version (latest verified version if none is given).",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,63}$" },
+          "version": { "type": "string" }
+        }
+      }
+    },
+    {
+      "name": "action_create",
+      "phase": 1,
+      "description": "Create a draft action, or a new draft version of an existing one, from a manifest (action.yaml contract) and its files. The manifest is validated before anything is written.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["manifest", "files"],
+        "properties": {
+          "manifest": { "type": "object" },
+          "files": {
+            "description": "Relative path to file content (UTF-8 text).",
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          }
+        }
+      }
+    },
+    {
+      "name": "action_test",
+      "phase": 1,
+      "description": "Install the action's dependencies in its isolated environment and run its verification command on this machine. Records the result.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "version"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,63}$" },
+          "version": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    {
+      "name": "action_register",
+      "phase": 1,
+      "description": "Publish a draft version that passed verification on at least one machine, making it searchable and reusable by every agent.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "version"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,63}$" },
+          "version": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    {
+      "name": "action_run",
+      "phase": 1,
+      "description": "Run an action with parameters validated against its contract. Drafts can be run only by passing their exact version.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "parameters"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,63}$" },
+          "version": { "type": "string" },
+          "parameters": { "type": "object" },
+          "timeout_seconds": { "type": "integer", "minimum": 1, "maximum": 86400, "default": 600 }
+        }
+      }
+    },
+    {
+      "name": "memory_write",
+      "phase": 1,
+      "description": "Store a note in persistent memory: a fact, a decision, an intermediate result or a solved problem, scoped to a goal or global.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["content"],
+        "properties": {
+          "content": { "type": "string", "minLength": 1 },
+          "goal_id": { "type": "string" },
+          "tags": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    {
+      "name": "memory_search",
+      "phase": 1,
+      "description": "Search persistent memory by meaning and keywords, optionally within one goal.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["query"],
+        "properties": {
+          "query": { "type": "string", "minLength": 1 },
+          "goal_id": { "type": "string" },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 50, "default": 10 }
+        }
+      }
+    },
+    {
+      "name": "agent_message",
+      "phase": 4,
+      "description": "Send a message to another agent working in this Bridge.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["to_agent_id", "content"],
+        "properties": {
+          "to_agent_id": { "type": "string", "minLength": 1 },
+          "content": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    {
+      "name": "agent_spawn",
+      "phase": 4,
+      "description": "Start another agent on any configured model with its own task; returns its agent_id.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["model", "task"],
+        "properties": {
+          "model": { "type": "string", "minLength": 1 },
+          "task": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  ]
+}

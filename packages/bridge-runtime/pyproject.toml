@@ -1,0 +1,20 @@
+[project]
+name = "bridge-runtime"
+version = "0.1.0"
+description = "Execution Runtime del Bridge: espone le primitive della macchina come server MCP."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "anyio>=4.16.0",
+    "bridge-contracts",
+    "mcp>=2.3.0",
+    "psutil>=7.2.2",
+    "uvicorn>=0.55.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+bridge-contracts = { workspace = true }
