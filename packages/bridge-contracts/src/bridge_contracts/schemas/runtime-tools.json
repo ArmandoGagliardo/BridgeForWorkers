@@ -730,6 +730,68 @@
             "default": false
           }
         }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "results"
+        ],
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "version",
+                "status",
+                "description",
+                "kind",
+                "parameters",
+                "compatibility",
+                "verified_on",
+                "score"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "draft",
+                    "registered"
+                  ]
+                },
+                "description": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "parameters": {
+                  "type": "object"
+                },
+                "compatibility": {
+                  "type": "object"
+                },
+                "verified_on": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "score": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        }
       }
     },
     {
@@ -751,12 +813,128 @@
             "type": "string"
           }
         }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "version",
+          "status",
+          "manifest",
+          "files",
+          "verifications",
+          "versions"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "registered"
+            ]
+          },
+          "manifest": {
+            "type": "object"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "size_bytes",
+                "content"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "size_bytes": {
+                  "type": "integer"
+                },
+                "content": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "verifications": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "machine_id",
+                "os",
+                "passed",
+                "exit_code",
+                "output_excerpt",
+                "at"
+              ],
+              "properties": {
+                "machine_id": {
+                  "type": "string"
+                },
+                "os": {
+                  "type": "string"
+                },
+                "passed": {
+                  "type": "boolean"
+                },
+                "exit_code": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "output_excerpt": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "version",
+                "status"
+              ],
+              "properties": {
+                "version": {
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "draft",
+                    "registered"
+                  ]
+                }
+              }
+            }
+          }
+        }
       }
     },
     {
       "name": "action_create",
       "phase": 1,
-      "description": "Create a draft action, or a new draft version of an existing one, from a manifest (action.yaml contract) and its files. The manifest is validated before anything is written.",
+      "description": "Create a draft action, or replace a draft version, from a manifest (action.yaml contract, see the action schema) and its files. Python actions with entrypoint 'file.py:function' receive parameters as keyword arguments and return a JSON-serialisable dict; other kinds read parameters from the JSON file in BRIDGE_PARAMS_FILE and write their JSON result to BRIDGE_RESULT_FILE. Registered versions are immutable: bump the version to change them.",
       "input_schema": {
         "type": "object",
         "additionalProperties": false,
@@ -772,6 +950,37 @@
             "description": "Relative path to file content (UTF-8 text).",
             "type": "object",
             "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "version",
+          "status",
+          "path",
+          "warnings"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "status": {
+            "const": "draft"
+          },
+          "path": {
+            "type": "string"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
               "type": "string"
             }
           }
@@ -799,6 +1008,45 @@
             "minLength": 1
           }
         }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "version",
+          "passed",
+          "exit_code",
+          "machine_id",
+          "os",
+          "output"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "exit_code": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "machine_id": {
+            "type": "string"
+          },
+          "os": {
+            "type": "string"
+          },
+          "output": {
+            "type": "string"
+          }
+        }
       }
     },
     {
@@ -820,6 +1068,26 @@
           "version": {
             "type": "string",
             "minLength": 1
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "version",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "status": {
+            "const": "registered"
           }
         }
       }
@@ -851,6 +1119,36 @@
             "minimum": 1,
             "maximum": 86400,
             "default": 600
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "version",
+          "result",
+          "stdout",
+          "stderr",
+          "duration_ms"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "result": {},
+          "stdout": {
+            "type": "string"
+          },
+          "stderr": {
+            "type": "string"
+          },
+          "duration_ms": {
+            "type": "integer"
           }
         }
       }

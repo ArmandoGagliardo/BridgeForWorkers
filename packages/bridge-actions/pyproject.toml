@@ -1,0 +1,20 @@
+[project]
+name = "bridge-actions"
+version = "0.1.0"
+description = "Dynamic Action Engine e Action Repository del Bridge: crea, verifica, registra, cerca ed esegue azioni."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "bridge-contracts",
+    "jsonschema>=4.26.0",
+    "packaging>=26.4",
+    "pyyaml>=6.0.4",
+    "uv>=0.13.10",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+bridge-contracts = { workspace = true }
