@@ -113,7 +113,7 @@ class ExecRegistry:
         cwd = Path(args["cwd"]).expanduser() if args.get("cwd") else default_cwd
         if not cwd.is_absolute():
             cwd = default_cwd / cwd
-        env = {**os.environ, **args.get("env", {})}
+        env = dict(args["full_env"]) if "full_env" in args else {**os.environ, **args.get("env", {})}
 
         def finished(reason: str, code: int | None, out: str = "", err: str = "") -> dict[str, Any]:
             out, t1 = truncate_middle(out)
@@ -121,7 +121,8 @@ class ExecRegistry:
             return {"exec_id": exec_id, "reason": reason, "exit_code": code, "stdout": out, "stderr": err, "truncated": t1 or t2}
 
         try:
-            argv = shell_argv(args["command"], args.get("shell", "auto"))
+            # "argv" e' solo per uso interno (azioni, verifiche): non e' nel contratto di exec_run
+            argv = list(args["argv"]) if "argv" in args else shell_argv(args["command"], args.get("shell", "auto"))
             if not cwd.is_dir():
                 raise FileNotFoundError(f"cartella di lavoro inesistente: {cwd}")
             popen_kwargs: dict[str, Any] = {}
@@ -209,3 +210,16 @@ class ExecRegistry:
         for exec_id in ids:
             self.stop(exec_id)
         return ids
+
+    def as_command_runner(self, default_cwd: Path):
+        """Adattatore per bridge_actions.CommandRunner: azioni e verifiche passano da qui e si fermano con exec_stop."""
+
+        def runner(argv: list[str], *, cwd: Path, env: dict[str, str], timeout: float, shell_command: str | None = None) -> dict[str, Any]:
+            args: dict[str, Any] = {"cwd": str(cwd), "full_env": env, "timeout_seconds": max(1, int(timeout))}
+            if shell_command is not None:
+                args["command"] = shell_command
+            else:
+                args["argv"] = argv
+            return self.run(args, default_cwd)
+
+        return runner

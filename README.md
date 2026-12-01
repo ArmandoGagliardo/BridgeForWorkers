@@ -4,7 +4,17 @@ Infrastruttura che collega qualsiasi modello AI alle macchine su cui deve lavora
 
 Obiettivi e roadmap: vedi il documento di progetto "Universal AI Execution Bridge — Obiettivi e Roadmap".
 
-Stato: **Fase 1 in corso**. Il runtime espone le primitive della macchina: `env_info`, `exec_run`, `exec_stop`, `fs_read`, `fs_write`, `fs_list`, `fs_move`, `fs_delete`, `proc_list`, `proc_kill`.
+Stato: **Fase 1 in corso**. Il runtime espone le primitive della macchina (`env_info`, `exec_run`, `exec_stop`, `fs_read`, `fs_write`, `fs_list`, `fs_move`, `fs_delete`, `proc_list`, `proc_kill`) e il ciclo delle azioni (`action_search`, `action_get`, `action_create`, `action_test`, `action_register`, `action_run`).
+
+## Ciclo di un'azione
+
+1. `action_search`: l'agente cerca se la capacita' esiste gia'.
+2. `action_create`: scrive manifest e file; nasce una bozza.
+3. `action_test`: il runtime crea un ambiente Python isolato con uv, installa le dipendenze ed esegue il comando di verifica. L'esito viene registrato per versione e macchina.
+4. `action_register`: solo una versione con almeno una verifica superata diventa cercabile da tutti. Da quel momento e' immutabile.
+5. `action_run`: parametri e risultato vengono validati contro il contratto dell'azione.
+
+Un'azione Python `file.py:funzione` riceve i parametri come argomenti e restituisce un dict. Gli altri tipi leggono i parametri dal file JSON in `BRIDGE_PARAMS_FILE` e scrivono il risultato in `BRIDGE_RESULT_FILE`. Per comporre azioni, un'azione ne chiama un'altra con `"$BRIDGE_PYTHON" -m bridge_actions --store "$BRIDGE_ACTIONS_STORE" run <id> --params '<json>'`.
 
 ## Struttura
 
@@ -17,6 +27,7 @@ packages/
       tool-catalog.schema.json  schema del catalogo
       event.schema.json         eventi CloudEvents 1.0 del log
   bridge-runtime/     Execution Runtime: server MCP con le primitive della macchina
+  bridge-actions/     Dynamic Action Engine e Action Repository (SQLite FTS5, embedding facoltativi)
   bridge-gateway/     AI Provider Gateway: interfaccia unica, implementazione LiteLLM
 examples/actions/     azioni d'esempio conformi al contratto
 tests/                test di contratti, runtime, gateway ed end-to-end con modello reale
@@ -40,6 +51,7 @@ Su Linux e macOS: `curl -LsSf https://astral.sh/uv/install.sh | sh`, poi `uv syn
 uv run python -m bridge_runtime                    # MCP su http://127.0.0.1:8765/mcp
 uv run python -m bridge_runtime --transport stdio  # per client MCP che avviano il processo
 uv run python -m bridge_runtime --workspace D:\Lavoro  # base dei percorsi relativi (default ~/BridgeWorkspace)
+uv run python -m bridge_runtime --store D:\Azioni      # Action Repository (default ~/.bridge/actions)
 ```
 
 I comandi girano con i permessi dell'utente che avvia il runtime. `exec_run` usa PowerShell su Windows e bash altrove; timeout e `exec_stop` terminano l'intero albero di processi.

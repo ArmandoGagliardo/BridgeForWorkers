@@ -3,6 +3,7 @@ name = "bridge"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    "bridge-actions",
     "bridge-contracts",
     "bridge-gateway",
     "bridge-runtime",
@@ -13,12 +14,14 @@ members = [
     "packages/bridge-contracts",
     "packages/bridge-runtime",
     "packages/bridge-gateway",
+    "packages/bridge-actions",
 ]
 
 [tool.uv.sources]
 bridge-contracts = { workspace = true }
 bridge-runtime = { workspace = true }
 bridge-gateway = { workspace = true }
+bridge-actions = { workspace = true }
 
 [dependency-groups]
 dev = [
