@@ -19,7 +19,7 @@ from conftest import EXAMPLE_ACTION
 
 @pytest.fixture
 def server(tmp_path: Path):
-    return build_server(runtime_tools(tmp_path / "ws", tmp_path / "store", ExecRegistry()))
+    return build_server(runtime_tools(tmp_path / "ws", tmp_path / "data", ExecRegistry()))
 
 
 async def call(client: Client, name: str, args: dict) -> dict:

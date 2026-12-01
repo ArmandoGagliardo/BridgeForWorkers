@@ -8,6 +8,7 @@ dependencies = [
     "anyio>=4.16.0",
     "bridge-actions",
     "bridge-contracts",
+    "bridge-memory",
     "mcp>=2.3.0",
     "psutil>=7.2.2",
     "uvicorn>=0.55.0",
@@ -20,3 +21,4 @@ build-backend = "uv_build"
 [tool.uv.sources]
 bridge-contracts = { workspace = true }
 bridge-actions = { workspace = true }
+bridge-memory = { workspace = true }

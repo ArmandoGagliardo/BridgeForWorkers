@@ -13,6 +13,7 @@ members = [
     "bridge-actions",
     "bridge-contracts",
     "bridge-gateway",
+    "bridge-memory",
     "bridge-runtime",
 ]
 
@@ -247,6 +248,7 @@ dependencies = [
     { name = "bridge-actions" },
     { name = "bridge-contracts" },
     { name = "bridge-gateway" },
+    { name = "bridge-memory" },
     { name = "bridge-runtime" },
 ]
 
@@ -261,6 +263,7 @@ requires-dist = [
     { name = "bridge-actions", editable = "packages/bridge-actions" },
     { name = "bridge-contracts", editable = "packages/bridge-contracts" },
     { name = "bridge-gateway", editable = "packages/bridge-gateway" },
+    { name = "bridge-memory", editable = "packages/bridge-memory" },
     { name = "bridge-runtime", editable = "packages/bridge-runtime" },
 ]
 
@@ -320,6 +323,17 @@ dependencies = [
 requires-dist = [{ name = "litellm", specifier = ">=1.111.1" }]
 
 [[package]]
+name = "bridge-memory"
+version = "0.1.0"
+source = { editable = "packages/bridge-memory" }
+dependencies = [
+    { name = "bridge-contracts" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "bridge-contracts", editable = "packages/bridge-contracts" }]
+
+[[package]]
 name = "bridge-runtime"
 version = "0.1.0"
 source = { editable = "packages/bridge-runtime" }
@@ -327,6 +341,7 @@ dependencies = [
     { name = "anyio" },
     { name = "bridge-actions" },
     { name = "bridge-contracts" },
+    { name = "bridge-memory" },
     { name = "mcp" },
     { name = "psutil" },
     { name = "uvicorn" },
@@ -337,6 +352,7 @@ requires-dist = [
     { name = "anyio", specifier = ">=4.16.0" },
     { name = "bridge-actions", editable = "packages/bridge-actions" },
     { name = "bridge-contracts", editable = "packages/bridge-contracts" },
+    { name = "bridge-memory", editable = "packages/bridge-memory" },
     { name = "mcp", specifier = ">=2.3.0" },
     { name = "psutil", specifier = ">=7.2.2" },
     { name = "uvicorn", specifier = ">=0.55.0" },

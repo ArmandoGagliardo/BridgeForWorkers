@@ -4,7 +4,7 @@ Infrastruttura che collega qualsiasi modello AI alle macchine su cui deve lavora
 
 Obiettivi e roadmap: vedi il documento di progetto "Universal AI Execution Bridge — Obiettivi e Roadmap".
 
-Stato: **Fase 1 in corso**. Il runtime espone le primitive della macchina (`env_info`, `exec_run`, `exec_stop`, `fs_read`, `fs_write`, `fs_list`, `fs_move`, `fs_delete`, `proc_list`, `proc_kill`) e il ciclo delle azioni (`action_search`, `action_get`, `action_create`, `action_test`, `action_register`, `action_run`).
+Stato: **Fase 1 in corso**. Il runtime espone le primitive della macchina (`env_info`, `exec_run`, `exec_stop`, `fs_read`, `fs_write`, `fs_list`, `fs_move`, `fs_delete`, `proc_list`, `proc_kill`), il ciclo delle azioni (`action_search`, `action_get`, `action_create`, `action_test`, `action_register`, `action_run`) e la memoria (`memory_write`, `memory_search`). Ogni passo del ciclo delle azioni finisce nel log eventi in `bridge.db`.
 
 ## Ciclo di un'azione
 
@@ -28,6 +28,7 @@ packages/
       event.schema.json         eventi CloudEvents 1.0 del log
   bridge-runtime/     Execution Runtime: server MCP con le primitive della macchina
   bridge-actions/     Dynamic Action Engine e Action Repository (SQLite FTS5, embedding facoltativi)
+  bridge-memory/      Event Log (CloudEvents append-only) e memoria persistente degli agenti
   bridge-gateway/     AI Provider Gateway: interfaccia unica, implementazione LiteLLM
 examples/actions/     azioni d'esempio conformi al contratto
 tests/                test di contratti, runtime, gateway ed end-to-end con modello reale
@@ -51,7 +52,7 @@ Su Linux e macOS: `curl -LsSf https://astral.sh/uv/install.sh | sh`, poi `uv syn
 uv run python -m bridge_runtime                    # MCP su http://127.0.0.1:8765/mcp
 uv run python -m bridge_runtime --transport stdio  # per client MCP che avviano il processo
 uv run python -m bridge_runtime --workspace D:\Lavoro  # base dei percorsi relativi (default ~/BridgeWorkspace)
-uv run python -m bridge_runtime --store D:\Azioni      # Action Repository (default ~/.bridge/actions)
+uv run python -m bridge_runtime --data D:\BridgeData    # eventi, memoria e azioni (default ~/.bridge)
 ```
 
 I comandi girano con i permessi dell'utente che avvia il runtime. `exec_run` usa PowerShell su Windows e bash altrove; timeout e `exec_stop` terminano l'intero albero di processi.
