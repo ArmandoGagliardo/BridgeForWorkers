@@ -267,3 +267,15 @@ def test_http_api_requires_a_model(paths) -> None:
     with TestClient(create_app(config, gateway=ScriptedModel([]))) as client:
         r = client.post("/api/goals", data={"text": "x"})
         assert r.status_code == 400 and "modello" in r.json()["detail"]
+
+
+def test_web_interface_is_served(paths) -> None:
+    import websockets  # noqa: F401  uvicorn ha bisogno di una libreria WebSocket per /api/events/stream
+
+    config = ServerConfig(data_dir=paths["data"], runtime=local_runtime(paths["ws"], paths["data"]), default_model="scripted")
+    with TestClient(create_app(config, gateway=ScriptedModel([]))) as client:
+        page = client.get("/")
+        assert page.status_code == 200 and "/assets/app.js" in page.text
+        for asset in ("app.js", "style.css"):
+            assert client.get(f"/assets/{asset}").status_code == 200
+        assert client.get("/api/config").json()["last_seq"] == 0

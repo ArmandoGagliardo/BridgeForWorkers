@@ -81,6 +81,7 @@ def create_app(config: ServerConfig, *, gateway: ModelGateway | None = None, too
         return {
             "default_model": config.default_model,
             "runtime": host.description if isinstance(host, McpToolHost) else type(host).__name__,
+            "last_seq": events().last_seq(),
         }
 
     @app.post("/api/goals")
