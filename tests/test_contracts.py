@@ -98,6 +98,7 @@ def test_missing_entrypoint_file_is_rejected(tmp_path: Path, manifest: dict) -> 
 SAMPLE_DATA = {
     "bridge.goal.created": {"goal_id": "g1", "text": "Converti le PNG in WebP"},
     "bridge.directive.added": {"goal_id": "g1", "text": "Usa qualita' 90"},
+    "bridge.goal.status": {"goal_id": "g1", "status": "completed", "summary": "Convertite 12 immagini"},
     "bridge.agent.message": {"agent_id": "a1", "role": "assistant", "content": "Inizio", "model": "openai/x"},
     "bridge.tool.called": {"call_id": "c1", "tool": "env_info", "arguments": {}},
     "bridge.tool.completed": {"call_id": "c1", "tool": "env_info", "is_error": False, "result": {"os": "windows"}},

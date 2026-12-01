@@ -4,39 +4,261 @@
   "title": "Bridge event (CloudEvents 1.0, JSON format)",
   "description": "Ogni passo del lavoro e' un evento in un log append-only. Envelope CloudEvents 1.0; 'data' ha uno schema per ogni 'type'. 'subject' e' l'obiettivo (goal_id) a cui l'evento appartiene, quando esiste.",
   "type": "object",
-  "required": ["specversion", "id", "source", "type", "time", "datacontenttype", "data"],
+  "required": [
+    "specversion",
+    "id",
+    "source",
+    "type",
+    "time",
+    "datacontenttype",
+    "data"
+  ],
   "properties": {
-    "specversion": { "const": "1.0" },
-    "id": { "type": "string", "minLength": 1 },
+    "specversion": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
     "source": {
       "description": "URI-reference del produttore, es. 'bridge://server' o 'bridge://runtime/<machine_id>'.",
       "type": "string",
       "minLength": 1
     },
-    "type": { "$ref": "#/$defs/eventType" },
-    "time": { "type": "string", "format": "date-time" },
-    "datacontenttype": { "const": "application/json" },
-    "subject": { "type": "string", "minLength": 1 },
-    "data": { "type": "object" }
+    "type": {
+      "$ref": "#/$defs/eventType"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "datacontenttype": {
+      "const": "application/json"
+    },
+    "subject": {
+      "type": "string",
+      "minLength": 1
+    },
+    "data": {
+      "type": "object"
+    }
   },
   "allOf": [
-    { "if": { "properties": { "type": { "const": "bridge.goal.created" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/goalCreated" } } } },
-    { "if": { "properties": { "type": { "const": "bridge.directive.added" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/directiveAdded" } } } },
-    { "if": { "properties": { "type": { "const": "bridge.agent.message" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/agentMessage" } } } },
-    { "if": { "properties": { "type": { "const": "bridge.tool.called" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/toolCalled" } } } },
-    { "if": { "properties": { "type": { "const": "bridge.tool.completed" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/toolCompleted" } } } },
-    { "if": { "properties": { "type": { "const": "bridge.exec.output" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/execOutput" } } } },
-    { "if": { "properties": { "type": { "const": "bridge.exec.finished" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/execFinished" } } } },
-    { "if": { "properties": { "type": { "const": "bridge.action.created" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/actionRef" } } } },
-    { "if": { "properties": { "type": { "const": "bridge.action.verified" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/actionVerified" } } } },
-    { "if": { "properties": { "type": { "const": "bridge.action.registered" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/actionRef" } } } },
-    { "if": { "properties": { "type": { "const": "bridge.stop.requested" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/stopRequested" } } } },
-    { "if": { "properties": { "type": { "const": "bridge.error" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/error" } } } }
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "bridge.goal.created"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/goalCreated"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "bridge.goal.status"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/goalStatus"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "bridge.directive.added"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/directiveAdded"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "bridge.agent.message"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/agentMessage"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "bridge.tool.called"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/toolCalled"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "bridge.tool.completed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/toolCompleted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "bridge.exec.output"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/execOutput"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "bridge.exec.finished"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/execFinished"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "bridge.action.created"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/actionRef"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "bridge.action.verified"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/actionVerified"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "bridge.action.registered"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/actionRef"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "bridge.stop.requested"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/stopRequested"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "bridge.error"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/error"
+          }
+        }
+      }
+    }
   ],
   "$defs": {
     "eventType": {
       "enum": [
         "bridge.goal.created",
+        "bridge.goal.status",
         "bridge.directive.added",
         "bridge.agent.message",
         "bridge.tool.called",
@@ -50,111 +272,306 @@
         "bridge.error"
       ]
     },
-    "id": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
     "goalCreated": {
-      "type": "object", "additionalProperties": false,
-      "required": ["goal_id", "text"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "goal_id",
+        "text"
+      ],
       "properties": {
-        "goal_id": { "$ref": "#/$defs/id" },
-        "text": { "type": "string", "minLength": 1 },
-        "attachments": { "type": "array", "items": { "type": "string" } }
+        "goal_id": {
+          "$ref": "#/$defs/id"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "attachments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
     "directiveAdded": {
-      "type": "object", "additionalProperties": false,
-      "required": ["goal_id", "text"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "goal_id",
+        "text"
+      ],
       "properties": {
-        "goal_id": { "$ref": "#/$defs/id" },
-        "text": { "type": "string", "minLength": 1 }
+        "goal_id": {
+          "$ref": "#/$defs/id"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "agentMessage": {
-      "type": "object", "additionalProperties": false,
-      "required": ["agent_id", "role", "content"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agent_id",
+        "role",
+        "content"
+      ],
       "properties": {
-        "agent_id": { "$ref": "#/$defs/id" },
-        "role": { "enum": ["user", "assistant", "agent"] },
-        "content": { "type": "string" },
-        "model": { "type": "string" },
-        "to_agent_id": { "$ref": "#/$defs/id" }
+        "agent_id": {
+          "$ref": "#/$defs/id"
+        },
+        "role": {
+          "enum": [
+            "user",
+            "assistant",
+            "agent"
+          ]
+        },
+        "content": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "to_agent_id": {
+          "$ref": "#/$defs/id"
+        }
       }
     },
     "toolCalled": {
-      "type": "object", "additionalProperties": false,
-      "required": ["call_id", "tool", "arguments"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "call_id",
+        "tool",
+        "arguments"
+      ],
       "properties": {
-        "call_id": { "$ref": "#/$defs/id" },
-        "agent_id": { "$ref": "#/$defs/id" },
-        "machine_id": { "$ref": "#/$defs/id" },
-        "tool": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,64}$" },
-        "arguments": { "type": "object" }
+        "call_id": {
+          "$ref": "#/$defs/id"
+        },
+        "agent_id": {
+          "$ref": "#/$defs/id"
+        },
+        "machine_id": {
+          "$ref": "#/$defs/id"
+        },
+        "tool": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+        },
+        "arguments": {
+          "type": "object"
+        }
       }
     },
     "toolCompleted": {
-      "type": "object", "additionalProperties": false,
-      "required": ["call_id", "tool", "is_error", "result"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "call_id",
+        "tool",
+        "is_error",
+        "result"
+      ],
       "properties": {
-        "call_id": { "$ref": "#/$defs/id" },
-        "tool": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,64}$" },
-        "is_error": { "type": "boolean" },
+        "call_id": {
+          "$ref": "#/$defs/id"
+        },
+        "tool": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+        },
+        "is_error": {
+          "type": "boolean"
+        },
         "result": {},
-        "duration_ms": { "type": "integer", "minimum": 0 }
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "execOutput": {
-      "type": "object", "additionalProperties": false,
-      "required": ["exec_id", "stream", "chunk"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exec_id",
+        "stream",
+        "chunk"
+      ],
       "properties": {
-        "exec_id": { "$ref": "#/$defs/id" },
-        "stream": { "enum": ["stdout", "stderr"] },
-        "chunk": { "type": "string" }
+        "exec_id": {
+          "$ref": "#/$defs/id"
+        },
+        "stream": {
+          "enum": [
+            "stdout",
+            "stderr"
+          ]
+        },
+        "chunk": {
+          "type": "string"
+        }
       }
     },
     "execFinished": {
-      "type": "object", "additionalProperties": false,
-      "required": ["exec_id", "reason"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exec_id",
+        "reason"
+      ],
       "properties": {
-        "exec_id": { "$ref": "#/$defs/id" },
-        "reason": { "enum": ["exited", "timeout", "stopped", "failed_to_start"] },
-        "exit_code": { "type": ["integer", "null"] }
+        "exec_id": {
+          "$ref": "#/$defs/id"
+        },
+        "reason": {
+          "enum": [
+            "exited",
+            "timeout",
+            "stopped",
+            "failed_to_start"
+          ]
+        },
+        "exit_code": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
       }
     },
     "actionRef": {
-      "type": "object", "additionalProperties": false,
-      "required": ["action_id", "version"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action_id",
+        "version"
+      ],
       "properties": {
-        "action_id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,63}$" },
-        "version": { "type": "string", "minLength": 1 }
+        "action_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{2,63}$"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "actionVerified": {
-      "type": "object", "additionalProperties": false,
-      "required": ["action_id", "version", "passed", "machine_id"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action_id",
+        "version",
+        "passed",
+        "machine_id"
+      ],
       "properties": {
-        "action_id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,63}$" },
-        "version": { "type": "string", "minLength": 1 },
-        "passed": { "type": "boolean" },
-        "machine_id": { "$ref": "#/$defs/id" },
-        "os": { "enum": ["windows", "linux", "macos"] },
-        "exit_code": { "type": ["integer", "null"] },
-        "output_excerpt": { "type": "string", "maxLength": 20000 }
+        "action_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{2,63}$"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "machine_id": {
+          "$ref": "#/$defs/id"
+        },
+        "os": {
+          "enum": [
+            "windows",
+            "linux",
+            "macos"
+          ]
+        },
+        "exit_code": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "output_excerpt": {
+          "type": "string",
+          "maxLength": 20000
+        }
       }
     },
     "stopRequested": {
-      "type": "object", "additionalProperties": false,
-      "required": ["scope"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope"
+      ],
       "properties": {
-        "scope": { "enum": ["goal", "agent", "exec", "all"] },
-        "target_id": { "$ref": "#/$defs/id" },
-        "requested_by": { "type": "string" }
+        "scope": {
+          "enum": [
+            "goal",
+            "agent",
+            "exec",
+            "all"
+          ]
+        },
+        "target_id": {
+          "$ref": "#/$defs/id"
+        },
+        "requested_by": {
+          "type": "string"
+        }
       }
     },
     "error": {
-      "type": "object", "additionalProperties": false,
-      "required": ["message"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "message"
+      ],
       "properties": {
-        "message": { "type": "string", "minLength": 1 },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
         "detail": {}
+      }
+    },
+    "goalStatus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "goal_id",
+        "status"
+      ],
+      "properties": {
+        "goal_id": {
+          "$ref": "#/$defs/id"
+        },
+        "status": {
+          "enum": [
+            "running",
+            "waiting",
+            "completed",
+            "failed",
+            "stopped"
+          ]
+        },
+        "summary": {
+          "type": "string"
+        }
       }
     }
   }

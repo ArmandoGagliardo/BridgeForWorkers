@@ -15,6 +15,7 @@ from typing import Any
 import anyio.to_thread
 from bridge_actions import ActionEngine, ActionStore, action_tools
 from bridge_contracts import tools_up_to_phase
+from bridge_memory import EventLog, MemoryStore, memory_tools
 from jsonschema import Draft202012Validator
 from mcp import types
 from mcp.server.lowlevel import Server
@@ -33,15 +34,28 @@ def default_workspace() -> Path:
     return Path.home() / "BridgeWorkspace"
 
 
-def default_store() -> Path:
-    return Path.home() / ".bridge" / "actions"
+def default_data_dir() -> Path:
+    return Path.home() / ".bridge"
 
 
-def runtime_tools(workspace: Path, store_root: Path, execs: ExecRegistry | None = None) -> dict[str, ToolImpl]:
-    """Tutti gli strumenti del runtime: primitive della macchina e azioni."""
+def runtime_tools(
+    workspace: Path,
+    data_dir: Path,
+    execs: ExecRegistry | None = None,
+    *,
+    store_root: Path | None = None,
+    events: EventLog | None = None,
+) -> dict[str, ToolImpl]:
+    """Tutti gli strumenti del runtime: primitive della macchina, azioni e memoria.
+
+    ``data_dir`` contiene bridge.db (eventi e memoria) e, salvo ``store_root``, l'Action Repository.
+    """
     execs = execs or ExecRegistry()
-    engine = ActionEngine(ActionStore(store_root), execs.as_command_runner(workspace))
-    return {**machine_tools(workspace, execs), **action_tools(engine)}
+    data_dir.mkdir(parents=True, exist_ok=True)
+    events = events or EventLog(data_dir / "bridge.db")
+    engine = ActionEngine(ActionStore(store_root or data_dir / "actions"), execs.as_command_runner(workspace), on_event=events.append)
+    memory = MemoryStore(data_dir / "bridge.db")
+    return {**machine_tools(workspace, execs), **action_tools(engine), **memory_tools(memory)}
 
 
 def machine_tools(workspace: Path, execs: ExecRegistry) -> dict[str, ToolImpl]:
@@ -98,7 +112,7 @@ def bind_tools(impls: Mapping[str, ToolImpl], phase: int = RUNTIME_PHASE) -> dic
 
 def build_server(impls: Mapping[str, ToolImpl] | None = None, phase: int = RUNTIME_PHASE) -> Server[Any]:
     if impls is None:
-        impls = runtime_tools(default_workspace(), default_store())
+        impls = runtime_tools(default_workspace(), default_data_dir())
     tools = bind_tools(impls, phase)
 
     async def on_list_tools(_ctx: Any, _params: types.PaginatedRequestParams | None) -> types.ListToolsResult:
