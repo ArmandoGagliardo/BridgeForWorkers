@@ -32,8 +32,10 @@ def shell_argv(command: str, shell: str) -> list[str]:
     match shell:
         case "powershell":
             exe = shutil.which("pwsh") or shutil.which("powershell") or "powershell"
-            prefix = "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; $OutputEncoding=[System.Text.Encoding]::UTF8; "
-            return [exe, "-NoProfile", "-NonInteractive", "-Command", prefix + command]
+            prefix = "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; $OutputEncoding=[System.Text.Encoding]::UTF8\n"
+            # -Command restituisce solo 0 o 1: si riporta il codice reale dell'ultimo comando nativo, come fa bash
+            suffix = "\n$__ok = $?; if ($__ok) { exit 0 } elseif ($LASTEXITCODE) { exit $LASTEXITCODE } else { exit 1 }"
+            return [exe, "-NoProfile", "-NonInteractive", "-Command", prefix + command + suffix]
         case "cmd":
             return [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/s", "/c", f"chcp 65001>nul & {command}"]
         case "bash" | "sh":
@@ -181,6 +183,9 @@ class ExecRegistry:
                     break
                 time.sleep(0.05)
             proc.wait()
+            if running.stopped.is_set():
+                # exec_stop puo' terminare il processo prima che questo ciclo veda il flag
+                reason = "stopped"
             for r in readers:
                 r.join(timeout=5)
         finally:

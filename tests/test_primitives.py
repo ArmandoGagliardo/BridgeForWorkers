@@ -237,3 +237,14 @@ async def test_proc_list_and_kill(server) -> None:
 async def test_proc_kill_refuses_runtime_itself(server) -> None:
     async with Client(server) as client:
         assert "se stesso" in await call_error(client, "proc_kill", {"pid": os.getpid()})
+
+
+@pytest.mark.skipif(not WINDOWS, reason="semantica dei codici di uscita di PowerShell")
+async def test_powershell_exit_codes(server) -> None:
+    async with Client(server) as client:
+        ok = await call(client, "exec_run", {"command": "Get-Location | Out-Null"})
+        failed = await call(client, "exec_run", {"command": "Get-Item 'C:\\non\\esiste\\davvero'"})
+        explicit = await call(client, "exec_run", {"command": "exit 7"})
+    assert ok["exit_code"] == 0
+    assert failed["exit_code"] == 1
+    assert explicit["exit_code"] == 7
