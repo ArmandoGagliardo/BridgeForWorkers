@@ -55,7 +55,9 @@ uv run python -m bridge_server --model ollama_chat/qwen2.5:7b --api-base http://
 uv run python -m bridge_server --model openai/gpt-4o-mini --runtime http://workstation:8765/mcp   # runtime gia' avviato altrove
 ```
 
-Un obiettivo: `curl -F "text=Converti le PNG in D:\foto in WebP" http://127.0.0.1:8780/api/goals`. Le API principali sono `POST /api/goals` (testo, modello, allegati), `GET /api/goals`, `POST /api/goals/{id}/directives`, `POST /api/goals/{id}/stop`, `POST /api/stop` (ferma tutto), `GET /api/events` e il WebSocket `/api/events/stream`, `GET /api/actions`.
+L'interfaccia web e' su http://127.0.0.1:8780: obiettivi con allegati, cronologia in tempo reale di messaggi e chiamate agli strumenti, direttive, stop del singolo obiettivo o di tutto, elenco e dettaglio delle azioni con file e verifiche.
+
+Da riga di comando: `curl -F "text=Converti le PNG in D:\foto in WebP" http://127.0.0.1:8780/api/goals`. Le API principali sono `POST /api/goals` (testo, modello, allegati), `GET /api/goals`, `POST /api/goals/{id}/directives`, `POST /api/goals/{id}/stop`, `POST /api/stop` (ferma tutto), `GET /api/events` e il WebSocket `/api/events/stream`, `GET /api/actions`.
 
 Il ciclo dell'agente non contiene strategie: chiede al modello il passo successivo, esegue gli strumenti scelti e registra tutto nel log. Si ferma quando il modello risponde senza strumenti, quando l'utente lo ferma o dopo `--max-steps` passi. Dopo un riavvio, gli obiettivi rimasti in corso riprendono dal log senza ripetere i passi completati; una chiamata interrotta a meta' viene segnalata al modello invece di essere rieseguita.
 
