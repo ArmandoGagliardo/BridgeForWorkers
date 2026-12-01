@@ -4,7 +4,7 @@ Infrastruttura che collega qualsiasi modello AI alle macchine su cui deve lavora
 
 Obiettivi e roadmap: vedi il documento di progetto "Universal AI Execution Bridge — Obiettivi e Roadmap".
 
-Stato: **Fase 1 in corso**. Il runtime espone le primitive della macchina (`env_info`, `exec_run`, `exec_stop`, `fs_read`, `fs_write`, `fs_list`, `fs_move`, `fs_delete`, `proc_list`, `proc_kill`) , il ciclo delle azioni (`action_search`, `action_get`, `action_create`, `action_test`, `action_register`, `action_run`) e la memoria (`memory_write`, `memory_search`). Ogni passo del ciclo delle azioni finisce nel log eventi in `bridge.db`.
+Stato: **Fase 1 in corso**. Il runtime espone le primitive della macchina (`env_info`, `exec_run`, `exec_stop`, `fs_read`, `fs_write`, `fs_list`, `fs_move`, `fs_delete`, `proc_list`, `proc_kill`), il ciclo delle azioni (`action_search`, `action_get`, `action_create`, `action_test`, `action_register`, `action_run`) e la memoria (`memory_write`, `memory_search`). Ogni passo del ciclo delle azioni finisce nel log eventi in `bridge.db`.
 
 ## Ciclo di un'azione
 
