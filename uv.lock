@@ -15,6 +15,7 @@ members = [
     "bridge-gateway",
     "bridge-memory",
     "bridge-runtime",
+    "bridge-server",
 ]
 
 [[package]]
@@ -182,6 +183,15 @@ wheels = [
 ]
 
 [[package]]
+name = "annotated-doc"
+version = "0.0.7"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/0b/7d/bdbf3062e5dae31da8b3de1e3269110beb93d268df4a7f6d22b167c6cee0/annotated_doc-0.0.7.tar.gz", hash = "sha256:0a30ef8f5322a4173720ae6712dc9a5e58f5a19868f3f167b4b5778db066c2b5", size = 10764, upload-time = "2026-11-18T11:06:55.181Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/5e/b1/9530d6bee606979d54501adcc767d958a38929827f11a524b0d93429d2ad/annotated_doc-0.0.7-py3-none-any.whl", hash = "sha256:6bc31bbbec6dfaaedc1676dbc11dbda96fe22a2b5c400e9ebad113fec44a9dc6", size = 5286, upload-time = "2026-11-18T11:06:54.096Z" },
+]
+
+[[package]]
 name = "annotated-types"
 version = "0.8.0"
 source = { registry = "https://pypi.org/simple" }
@@ -250,6 +260,7 @@ dependencies = [
     { name = "bridge-gateway" },
     { name = "bridge-memory" },
     { name = "bridge-runtime" },
+    { name = "bridge-server" },
 ]
 
 [package.dev-dependencies]
@@ -265,6 +276,7 @@ requires-dist = [
     { name = "bridge-gateway", editable = "packages/bridge-gateway" },
     { name = "bridge-memory", editable = "packages/bridge-memory" },
     { name = "bridge-runtime", editable = "packages/bridge-runtime" },
+    { name = "bridge-server", editable = "packages/bridge-server" },
 ]
 
 [package.metadata.requires-dev]
@@ -355,6 +367,33 @@ requires-dist = [
     { name = "bridge-memory", editable = "packages/bridge-memory" },
     { name = "mcp", specifier = ">=2.3.0" },
     { name = "psutil", specifier = ">=7.2.2" },
+    { name = "uvicorn", specifier = ">=0.55.0" },
+]
+
+[[package]]
+name = "bridge-server"
+version = "0.1.0"
+source = { editable = "packages/bridge-server" }
+dependencies = [
+    { name = "bridge-contracts" },
+    { name = "bridge-gateway" },
+    { name = "bridge-memory" },
+    { name = "fastapi" },
+    { name = "mcp" },
+    { name = "python-multipart" },
+    { name = "pyyaml" },
+    { name = "uvicorn" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "bridge-contracts", editable = "packages/bridge-contracts" },
+    { name = "bridge-gateway", editable = "packages/bridge-gateway" },
+    { name = "bridge-memory", editable = "packages/bridge-memory" },
+    { name = "fastapi", specifier = ">=0.165.0" },
+    { name = "mcp", specifier = ">=2.3.0" },
+    { name = "python-multipart", specifier = ">=0.0.34" },
+    { name = "pyyaml", specifier = ">=6.0.4" },
     { name = "uvicorn", specifier = ">=0.55.0" },
 ]
 
@@ -662,6 +701,24 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/10/bf/8d6ebc7dded797bd0f0160d52188021211f011a2b164ef0ae1dac4587465/cryptography-50.0.2-cp39-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:7a8701d6b584d76e909e3d305b7d126b41439876a5aaf76cddc67fc230eafa2e", size = 4897738, upload-time = "2026-09-30T15:29:43.106Z" },
     { url = "https://files.pythonhosted.org/packages/d4/aa/f3f6e0de7e6253b8baa8b2d8fb9d50924fa75cee3d4624bd4bc1208ee923/cryptography-50.0.2-cp39-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:ce47f66801c20ec6c6632453bb5960fe38939e9306970b48b3a5a26de7745d94", size = 5058280, upload-time = "2026-09-30T15:29:44.827Z" },
     { url = "https://files.pythonhosted.org/packages/f6/b6/a1faf3a27ae9405fb34b1713cc73b2d8a26b04d5c561578fa2e6ef3e5bb9/cryptography-50.0.2-cp39-abi3-win_amd64.whl", hash = "sha256:4e81d95e5bafc2d6e34e4bed780e53e4d5b9a2f928573428aa4d35fbec1eb0de", size = 3854095, upload-time = "2026-09-30T15:29:46.782Z" },
+]
+
+[[package]]
+name = "fastapi"
+version = "0.165.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "annotated-doc" },
+    { name = "anyio" },
+    { name = "opentelemetry-api" },
+    { name = "pydantic" },
+    { name = "starlette" },
+    { name = "typing-extensions" },
+    { name = "typing-inspection" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/27/f9/e7820ef181026fea100bde02d811445bf8e883362d7092b6928767147056/fastapi-0.165.0.tar.gz", hash = "sha256:dd94d4128319c1e1d50535ab023ab698f850a4d2822f0e181747b46f4ff3c0ab", size = 557984, upload-time = "2026-11-18T19:15:37.076Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c4/c1/3b74c030262a1b38b1fee180f80b4007bbc11c9ac12028cb18c7bcecaec9/fastapi-0.165.0-py3-none-any.whl", hash = "sha256:896f48462042bb4f162147eb8fac7e858753dc1f486765709baf105d70e4fc5b", size = 159475, upload-time = "2026-11-18T19:15:35.345Z" },
 ]
 
 [[package]]

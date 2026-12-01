@@ -29,12 +29,12 @@ packages/
   bridge-runtime/     Execution Runtime: server MCP con le primitive della macchina
   bridge-actions/     Dynamic Action Engine e Action Repository (SQLite FTS5, embedding facoltativi)
   bridge-memory/      Event Log (CloudEvents append-only) e memoria persistente degli agenti
+  bridge-server/      Bridge Server: obiettivi, ciclo minimo degli agenti, direttive, stop, ripresa, API HTTP
   bridge-gateway/     AI Provider Gateway: interfaccia unica, implementazione LiteLLM
 examples/actions/     azioni d'esempio conformi al contratto
 tests/                test di contratti, runtime, gateway ed end-to-end con modello reale
 ```
 
-Il Bridge Server (agent loop, Action Engine, repository, memoria, interfaccia) arriva con la Fase 1.
 
 ## Installazione (Windows 11)
 
@@ -46,7 +46,20 @@ uv sync
 
 Su Linux e macOS: `curl -LsSf https://astral.sh/uv/install.sh | sh`, poi `uv sync`.
 
-## Avviare il runtime
+## Avviare il Bridge
+
+```powershell
+$env:OPENAI_API_KEY = "sk-..."
+uv run python -m bridge_server --model openai/gpt-4o-mini     # API su http://127.0.0.1:8780, runtime locale avviato in automatico
+uv run python -m bridge_server --model ollama_chat/qwen2.5:7b --api-base http://localhost:11434
+uv run python -m bridge_server --model openai/gpt-4o-mini --runtime http://workstation:8765/mcp   # runtime gia' avviato altrove
+```
+
+Un obiettivo: `curl -F "text=Converti le PNG in D:\foto in WebP" http://127.0.0.1:8780/api/goals`. Le API principali sono `POST /api/goals` (testo, modello, allegati), `GET /api/goals`, `POST /api/goals/{id}/directives`, `POST /api/goals/{id}/stop`, `POST /api/stop` (ferma tutto), `GET /api/events` e il WebSocket `/api/events/stream`, `GET /api/actions`.
+
+Il ciclo dell'agente non contiene strategie: chiede al modello il passo successivo, esegue gli strumenti scelti e registra tutto nel log. Si ferma quando il modello risponde senza strumenti, quando l'utente lo ferma o dopo `--max-steps` passi. Dopo un riavvio, gli obiettivi rimasti in corso riprendono dal log senza ripetere i passi completati; una chiamata interrotta a meta' viene segnalata al modello invece di essere rieseguita.
+
+## Avviare solo il runtime
 
 ```powershell
 uv run python -m bridge_runtime                    # MCP su http://127.0.0.1:8765/mcp
