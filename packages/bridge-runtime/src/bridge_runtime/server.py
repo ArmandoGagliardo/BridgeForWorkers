@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import anyio.to_thread
+from bridge_actions import ActionEngine, ActionStore, action_tools
 from bridge_contracts import tools_up_to_phase
 from jsonschema import Draft202012Validator
 from mcp import types
@@ -30,6 +31,17 @@ RUNTIME_PHASE = 1
 
 def default_workspace() -> Path:
     return Path.home() / "BridgeWorkspace"
+
+
+def default_store() -> Path:
+    return Path.home() / ".bridge" / "actions"
+
+
+def runtime_tools(workspace: Path, store_root: Path, execs: ExecRegistry | None = None) -> dict[str, ToolImpl]:
+    """Tutti gli strumenti del runtime: primitive della macchina e azioni."""
+    execs = execs or ExecRegistry()
+    engine = ActionEngine(ActionStore(store_root), execs.as_command_runner(workspace))
+    return {**machine_tools(workspace, execs), **action_tools(engine)}
 
 
 def machine_tools(workspace: Path, execs: ExecRegistry) -> dict[str, ToolImpl]:
@@ -86,7 +98,7 @@ def bind_tools(impls: Mapping[str, ToolImpl], phase: int = RUNTIME_PHASE) -> dic
 
 def build_server(impls: Mapping[str, ToolImpl] | None = None, phase: int = RUNTIME_PHASE) -> Server[Any]:
     if impls is None:
-        impls = machine_tools(default_workspace(), ExecRegistry())
+        impls = runtime_tools(default_workspace(), default_store())
     tools = bind_tools(impls, phase)
 
     async def on_list_tools(_ctx: Any, _params: types.PaginatedRequestParams | None) -> types.ListToolsResult:
