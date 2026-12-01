@@ -21,11 +21,11 @@ def _free_port() -> int:
 
 
 @pytest.fixture
-def runtime_url() -> Iterator[str]:
+def runtime_url(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
     """Avvia un vero processo runtime su HTTP e ne restituisce l'URL MCP."""
     port = _free_port()
     proc = subprocess.Popen(
-        [sys.executable, "-m", "bridge_runtime", "--transport", "http", "--port", str(port)],
+        [sys.executable, "-m", "bridge_runtime", "--transport", "http", "--port", str(port), "--workspace", str(tmp_path_factory.mktemp("ws"))],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
     )

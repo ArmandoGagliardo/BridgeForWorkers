@@ -15,7 +15,7 @@ from mcp import Client
 
 
 async def test_mcp_tools_convert_to_openai_functions() -> None:
-    async with Client(build_server()) as client:
+    async with Client(build_server({"env_info": lambda a: {}})) as client:
         tools = (await client.list_tools()).tools
     fn = mcp_tool_to_function(tools[0])
     assert fn["type"] == "function"

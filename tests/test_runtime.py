@@ -4,7 +4,8 @@ import json
 
 import pytest
 from bridge_contracts import tools_up_to_phase
-from bridge_runtime.server import build_server
+from bridge_runtime.execution import ExecRegistry
+from bridge_runtime.server import RUNTIME_PHASE, build_server, machine_tools
 from bridge_runtime.sysinfo import (
     current_os,
     parse_nvidia_smi,
@@ -15,6 +16,12 @@ from jsonschema import Draft202012Validator
 from mcp import Client
 
 ENV_INFO_SPEC = tools_up_to_phase(0)["env_info"]
+EXPECTED_TOOLS = sorted(["env_info", "exec_run", "exec_stop", "fs_read", "fs_write", "fs_list", "fs_move", "fs_delete", "proc_list", "proc_kill"])
+
+
+@pytest.fixture
+def server(tmp_path):
+    return build_server(machine_tools(tmp_path, ExecRegistry()))
 
 
 def test_server_refuses_tools_outside_catalog() -> None:
@@ -23,20 +30,22 @@ def test_server_refuses_tools_outside_catalog() -> None:
 
 
 def test_server_refuses_tools_from_later_phases() -> None:
-    with pytest.raises(ValueError, match="exec_run"):
-        build_server({"exec_run": lambda a: {}}, phase=0)
+    with pytest.raises(ValueError, match="agent_spawn"):
+        build_server({"agent_spawn": lambda a: {}})
 
 
-async def test_list_tools_exposes_catalog_schemas() -> None:
-    async with Client(build_server()) as client:
+async def test_list_tools_exposes_catalog_schemas(server) -> None:
+    catalog = tools_up_to_phase(RUNTIME_PHASE)
+    async with Client(server) as client:
         tools = (await client.list_tools()).tools
-    assert [t.name for t in tools] == ["env_info"]
-    assert tools[0].input_schema == ENV_INFO_SPEC["input_schema"]
-    assert tools[0].output_schema == ENV_INFO_SPEC["output_schema"]
+    assert sorted(t.name for t in tools) == EXPECTED_TOOLS
+    for t in tools:
+        assert t.input_schema == catalog[t.name]["input_schema"]
+        assert t.output_schema == catalog[t.name].get("output_schema")
 
 
-async def test_env_info_returns_this_machine() -> None:
-    async with Client(build_server()) as client:
+async def test_env_info_returns_this_machine(server) -> None:
+    async with Client(server) as client:
         result = await client.call_tool("env_info", {})
     assert not result.is_error, result.content
     data = result.structured_content
@@ -46,8 +55,8 @@ async def test_env_info_returns_this_machine() -> None:
     assert json.loads(result.content[0].text) == data
 
 
-async def test_invalid_arguments_return_tool_error() -> None:
-    async with Client(build_server()) as client:
+async def test_invalid_arguments_return_tool_error(server) -> None:
+    async with Client(server) as client:
         result = await client.call_tool("env_info", {"unexpected": 1})
     assert result.is_error
     assert "unexpected" in result.content[0].text
@@ -74,7 +83,7 @@ async def test_runtime_over_real_http(runtime_url: str) -> None:
     async with Client(runtime_url) as client:
         tools = (await client.list_tools()).tools
         result = await client.call_tool("env_info", {})
-    assert [t.name for t in tools] == ["env_info"]
+    assert sorted(t.name for t in tools) == EXPECTED_TOOLS
     assert not result.is_error
     assert result.structured_content["os"] == current_os()
 
@@ -109,12 +118,12 @@ def test_parse_system_profiler() -> None:
     ]
 
 
-async def test_runtime_over_stdio() -> None:
+async def test_runtime_over_stdio(tmp_path) -> None:
     import sys
 
     from mcp import StdioServerParameters
 
-    params = StdioServerParameters(command=sys.executable, args=["-m", "bridge_runtime", "--transport", "stdio"])
+    params = StdioServerParameters(command=sys.executable, args=["-m", "bridge_runtime", "--transport", "stdio", "--workspace", str(tmp_path)])
     async with Client(params) as client:
         result = await client.call_tool("env_info", {})
     assert not result.is_error
