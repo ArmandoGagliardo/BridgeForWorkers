@@ -6,6 +6,7 @@ dependencies = [
     "bridge-actions",
     "bridge-contracts",
     "bridge-gateway",
+    "bridge-memory",
     "bridge-runtime",
 ]
 
@@ -15,6 +16,7 @@ members = [
     "packages/bridge-runtime",
     "packages/bridge-gateway",
     "packages/bridge-actions",
+    "packages/bridge-memory",
 ]
 
 [tool.uv.sources]
@@ -22,6 +24,7 @@ bridge-contracts = { workspace = true }
 bridge-runtime = { workspace = true }
 bridge-gateway = { workspace = true }
 bridge-actions = { workspace = true }
+bridge-memory = { workspace = true }
 
 [dependency-groups]
 dev = [

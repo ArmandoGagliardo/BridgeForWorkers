@@ -16,7 +16,7 @@ from jsonschema import Draft202012Validator
 from mcp import Client
 
 ENV_INFO_SPEC = tools_up_to_phase(0)["env_info"]
-ACTION_TOOLS = ["action_create", "action_get", "action_register", "action_run", "action_search", "action_test"]
+ACTION_TOOLS = ["action_create", "action_get", "action_register", "action_run", "action_search", "action_test", "memory_search", "memory_write"]
 EXPECTED_TOOLS = sorted(["env_info", "exec_run", "exec_stop", "fs_read", "fs_write", "fs_list", "fs_move", "fs_delete", "proc_list", "proc_kill"])
 
 
@@ -124,7 +124,7 @@ async def test_runtime_over_stdio(tmp_path) -> None:
 
     from mcp import StdioServerParameters
 
-    params = StdioServerParameters(command=sys.executable, args=["-m", "bridge_runtime", "--transport", "stdio", "--workspace", str(tmp_path / "ws"), "--store", str(tmp_path / "store")])
+    params = StdioServerParameters(command=sys.executable, args=["-m", "bridge_runtime", "--transport", "stdio", "--workspace", str(tmp_path / "ws"), "--data", str(tmp_path / "data")])
     async with Client(params) as client:
         result = await client.call_tool("env_info", {})
     assert not result.is_error

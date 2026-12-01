@@ -1178,12 +1178,31 @@
             }
           }
         }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "warning": {
+            "type": "string"
+          }
+        }
       }
     },
     {
       "name": "memory_search",
       "phase": 1,
-      "description": "Search persistent memory by meaning and keywords, optionally within one goal.",
+      "description": "Search persistent memory by meaning and keywords. With goal_id, searches that goal's notes plus global notes.",
       "input_schema": {
         "type": "object",
         "additionalProperties": false,
@@ -1203,6 +1222,56 @@
             "minimum": 1,
             "maximum": 50,
             "default": 10
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "results"
+        ],
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "content",
+                "goal_id",
+                "tags",
+                "created_at",
+                "score"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "content": {
+                  "type": "string"
+                },
+                "goal_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "created_at": {
+                  "type": "string"
+                },
+                "score": {
+                  "type": "number"
+                }
+              }
+            }
           }
         }
       }
