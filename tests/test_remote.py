@@ -150,6 +150,7 @@ async def test_tools_carry_the_machine_argument(root: Path) -> None:
     finally:
         await local.close()
     assert "machines_list" in tools
+    assert tools["fs_transfer"]["parameters"]["properties"]["destination_machine"]["enum"] == ["a"]
     assert tools["exec_run"]["parameters"]["properties"]["machine"]["enum"] == ["a"]
     assert "exec_run" in tools and "machine" not in tools["exec_run"]["parameters"].get("required", [])
 
@@ -225,3 +226,47 @@ async def test_action_repository_is_shared_between_machines(root: Path) -> None:
 
     assert (root / "server-data" / "actions" / "actions" / "text_word_count" / "1.0.0" / "main.py").is_file()
     assert (root / "officina-data" / "actions" / "actions" / "text_word_count" / "1.0.0" / "main.py").is_file()
+
+
+async def test_files_and_folders_travel_between_machines(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import os
+
+    from bridge_server import tools
+
+    monkeypatch.setattr(tools, "TRANSFER_CHUNK", 64 * 1024)  # piu' pezzi per file anche in un test veloce
+    render = os.urandom(300_000)
+    scene = root / "officina-ws" / "scena"
+    (scene / "dettagli").mkdir(parents=True)
+    (scene / "render.png").write_bytes(render)
+    (scene / "dettagli" / "note.txt").write_text("luce calda\n", encoding="utf-8")
+    (scene / "vuoto.txt").write_bytes(b"")
+    (root / "server-ws").mkdir(parents=True)
+    (root / "server-ws" / "brief.txt").write_text("rendi la scena\n", encoding="utf-8")
+
+    model = ScriptedModel([
+        call("fs_transfer", {"source_path": "brief.txt", "destination_machine": "officina", "destination_path": "in/brief.txt"}),
+        call("fs_transfer", {"source_machine": "officina", "source_path": "scena", "destination_path": "risultati/scena"}),
+        call("fs_transfer", {"source_machine": "officina", "source_path": "scena", "destination_path": "risultati/scena"}),
+        call("fs_transfer", {"source_machine": "officina", "source_path": "scena", "destination_path": "risultati/scena", "overwrite": True}),
+        call("fs_transfer", {"source_machine": "officina", "source_path": "non-esiste.txt", "destination_path": "x.txt"}),
+        say("risultati riportati sul server"),
+    ])
+    async with LiveServer(root, model) as srv:
+        srv.start_runtime("officina", await srv.token())
+        await srv.wait_machines({"server", "officina"})
+        goal = await srv.run_goal("Porta il brief all'officina e riporta la scena")
+        done = [e["data"] for e in goal["events"] if e["type"] == "bridge.tool.completed"]
+        assert [d["is_error"] for d in done] == [False, False, True, False, True], done
+        assert done[0]["result"]["destination_machine"] == "officina"
+        assert done[1]["result"]["file_count"] == 3
+        assert done[1]["result"]["bytes"] == len(render) + len("luce calda\n")
+        assert "esiste" in str(done[2]["result"])  # senza overwrite non sostituisce
+        assert done[3]["result"]["file_count"] == 3
+
+    assert (root / "officina-ws" / "in" / "brief.txt").read_text(encoding="utf-8") == "rendi la scena\n"
+    copy = root / "server-ws" / "risultati" / "scena"
+    assert (copy / "render.png").read_bytes() == render
+    assert (copy / "dettagli" / "note.txt").read_text(encoding="utf-8") == "luce calda\n"
+    assert (copy / "vuoto.txt").read_bytes() == b""
+    assert not list(copy.rglob("*.bridge-part"))
+    assert not (root / "server-ws" / "x.txt").exists()
