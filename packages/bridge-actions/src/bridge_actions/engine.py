@@ -276,6 +276,13 @@ class ActionEngine:
             "versions": [{"version": v, "status": s} for v, s in self.store.versions(action_id)],
         }
 
+    def list_registered(self) -> dict[str, Any]:
+        return {"actions": [
+            {"id": a["id"], "version": a["version"], "description": a["manifest"]["description"],
+             "parameters": a["manifest"]["parameters"], "compatibility": a["manifest"]["compatibility"]}
+            for a in self.store.registered()
+        ]}
+
     def search(self, query: str, limit: int = 10, include_drafts: bool = False) -> dict[str, Any]:
         return {"results": self.store.search(query, limit, include_drafts)}
 

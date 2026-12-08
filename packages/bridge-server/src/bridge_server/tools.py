@@ -37,6 +37,7 @@ class McpToolHost(ToolHost):
         self._task: asyncio.Task | None = None
         self._closing: asyncio.Event | None = None
         self._lock = asyncio.Lock()
+        self._actions: set[str] = set()  # azioni registrate esposte come strumenti
 
     @property
     def description(self) -> str:
@@ -84,10 +85,28 @@ class McpToolHost(ToolHost):
         return self._client
 
     async def list_tools(self) -> list[dict[str, Any]]:
+        """Strumenti del runtime piu' le azioni registrate, ciascuna come strumento con il nome del suo id."""
         client = await self._client_or_start()
-        return [mcp_tool_to_function(t) for t in (await client.list_tools()).tools]
+        tools = [mcp_tool_to_function(t) for t in (await client.list_tools()).tools]
+        names = {t["function"]["name"] for t in tools}
+        actions: set[str] = set()
+        if "action_list" in names:
+            is_error, listed = await self.call_tool("action_list", {})
+            for a in [] if is_error else listed["actions"]:
+                if a["id"] in names:
+                    continue  # un'azione non nasconde mai uno strumento del runtime
+                actions.add(a["id"])
+                tools.append({"type": "function", "function": {
+                    "name": a["id"],
+                    "description": f"Registered action {a['id']} {a['version']}: {a['description']}",
+                    "parameters": a["parameters"],
+                }})
+        self._actions = actions
+        return tools
 
     async def call_tool(self, name: str, arguments: dict[str, Any]) -> tuple[bool, Any]:
+        if name in self._actions:
+            return await self.call_tool("action_run", {"id": name, "parameters": arguments})
         for attempt in (1, 2):
             client = await self._client_or_start()
             try:

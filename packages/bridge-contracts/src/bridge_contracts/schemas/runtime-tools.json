@@ -705,6 +705,56 @@
       }
     },
     {
+      "name": "action_list",
+      "phase": 1,
+      "description": "List every registered action (latest version) with its description and parameter contract. Agents usually see registered actions directly as tools named after their id.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "actions"
+        ],
+        "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "version",
+                "description",
+                "parameters",
+                "compatibility"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "parameters": {
+                  "type": "object"
+                },
+                "compatibility": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "action_search",
       "phase": 1,
       "description": "Search registered actions by meaning and keywords. Returns the best matches with id, version, description and compatibility.",

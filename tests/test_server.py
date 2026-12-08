@@ -18,11 +18,13 @@ from typing import Any
 
 import psutil
 import pytest
+import yaml
 from bridge_gateway import Completion, ToolCall
 from bridge_memory import EventLog
 from bridge_server.agents import INTERRUPTED, GoalManager, rebuild_messages
 from bridge_server.app import ServerConfig, create_app
 from bridge_server.tools import McpToolHost, local_runtime
+from conftest import EXAMPLE_ACTION
 from fastapi.testclient import TestClient
 
 Step = Callable[[list[dict[str, Any]]], Any]
@@ -213,6 +215,34 @@ async def test_resume_after_restart_does_not_repeat_completed_steps(paths) -> No
     called = [e["data"]["call_id"] for e in EventLog(events_path).read(subject=goal_id, types=["bridge.tool.called"])]
     assert called == ["c1", "c2"]
     assert (paths["ws"] / "passo1.txt").read_text() == "uno" and (paths["ws"] / "passo2.txt").read_text() == "due"
+
+
+async def test_registered_actions_are_offered_as_tools(paths) -> None:
+    host = McpToolHost(local_runtime(paths["ws"], paths["data"]))
+    (paths["ws"] / "note.txt").parent.mkdir(parents=True, exist_ok=True)
+    (paths["ws"] / "note.txt").write_text("alfa beta beta\n", encoding="utf-8")
+    model = ScriptedModel([call("text_word_count", {"path": "note.txt", "top": 1}), say("contate")])
+    manager = GoalManager(EventLog(paths["data"] / "bridge.db"), model, host, default_model="scripted")
+    try:
+        before = {t["function"]["name"] for t in await host.list_tools()}
+        assert "text_word_count" not in before and "action_list" in before
+        manifest = yaml.safe_load((EXAMPLE_ACTION / "action.yaml").read_text(encoding="utf-8"))
+        files = {p.name: p.read_text(encoding="utf-8") for p in EXAMPLE_ACTION.iterdir() if p.suffix == ".py"}
+        for name, args in (("action_create", {"manifest": manifest, "files": files}),
+                           ("action_test", {"id": "text_word_count", "version": "1.0.0"}),
+                           ("action_register", {"id": "text_word_count", "version": "1.0.0"})):
+            is_error, result = await host.call_tool(name, args)
+            assert not is_error, result
+
+        goal_id = await manager.create_goal("Conta le parole di note.txt")
+        await wait_status(manager, goal_id, {"completed"})
+    finally:
+        await manager.shutdown()
+        await host.close()
+
+    done = EventLog(paths["data"] / "bridge.db").read(subject=goal_id, types=["bridge.tool.completed"])
+    assert done[0]["data"]["tool"] == "text_word_count" and not done[0]["data"]["is_error"], done[0]
+    assert done[0]["data"]["result"]["result"]["most_common"] == [{"word": "beta", "count": 2}]
 
 
 def test_rebuild_marks_interrupted_calls() -> None:
