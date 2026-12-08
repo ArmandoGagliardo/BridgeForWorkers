@@ -231,6 +231,37 @@ def load_tool_catalog() -> dict[str, Any]:
     return catalog
 
 
+CONTRACT_MARKER = "x-bridge-contract"
+
+
+def _expand_contracts(node: Any) -> Any:
+    """Sostituisce ``{"x-bridge-contract": "<schema>"}`` con lo schema del contratto, cosi' il modello vede
+    il contratto completo (es. il manifest di action_create) nei parametri dello strumento."""
+    if isinstance(node, dict):
+        if CONTRACT_MARKER in node:
+            schema = load_schema(node[CONTRACT_MARKER])
+            defs = schema.get("$defs", {})
+            body = {k: v for k, v in schema.items() if k not in ("$schema", "$id", "$defs")}
+            return _expand_contracts(_inline_refs(body, defs))
+        return {k: _expand_contracts(v) for k, v in node.items()}
+    if isinstance(node, list):
+        return [_expand_contracts(v) for v in node]
+    return node
+
+
+def _inline_refs(node: Any, defs: dict[str, Any]) -> Any:
+    """Risolve i ``$ref`` locali (#/$defs/...), che fuori dallo schema originale non sarebbero piu' validi."""
+    if isinstance(node, dict):
+        ref = node.get("$ref")
+        if isinstance(ref, str) and ref.startswith("#/$defs/"):
+            rest = {k: v for k, v in node.items() if k != "$ref"}
+            return _inline_refs({**defs[ref.removeprefix("#/$defs/")], **rest}, defs)
+        return {k: _inline_refs(v, defs) for k, v in node.items()}
+    if isinstance(node, list):
+        return [_inline_refs(v, defs) for v in node]
+    return node
+
+
 def tools_up_to_phase(phase: int) -> dict[str, dict[str, Any]]:
-    """Strumenti del catalogo disponibili fino alla fase indicata, per nome."""
-    return {t["name"]: t for t in load_tool_catalog()["tools"] if t["phase"] <= phase}
+    """Strumenti del catalogo disponibili fino alla fase indicata, per nome, con i contratti espansi."""
+    return {t["name"]: _expand_contracts(t) for t in load_tool_catalog()["tools"] if t["phase"] <= phase}

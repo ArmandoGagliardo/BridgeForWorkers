@@ -944,7 +944,8 @@
         ],
         "properties": {
           "manifest": {
-            "type": "object"
+            "type": "object",
+            "x-bridge-contract": "action.schema"
           },
           "files": {
             "description": "Relative path to file content (UTF-8 text).",
