@@ -111,8 +111,31 @@ class LiteLLMGateway:
     standard dei provider (OPENAI_API_KEY, ANTHROPIC_API_KEY, ...).
     """
 
-    def __init__(self, **options: Any):
+    def __init__(self, *, rate_limit_wait: float = 300, **options: Any):
         self.options = options
+        #: secondi massimi di attesa complessiva quando il provider risponde "troppe richieste"
+        self.rate_limit_wait = rate_limit_wait
+
+    async def _acompletion(self, **kwargs: Any) -> Any:
+        """Chiama il modello; sui limiti di frequenza (429 temporanei) aspetta e riprova con backoff.
+
+        Un agente al lavoro da ore non deve fallire perche' per un minuto ha superato i token al minuto.
+        La quota esaurita (credito finito) invece non passa aspettando: l'errore arriva subito.
+        """
+        import asyncio
+
+        import litellm
+
+        delay, waited = 2.0, 0.0
+        while True:
+            try:
+                return await litellm.acompletion(**kwargs)
+            except litellm.RateLimitError as e:
+                if "insufficient_quota" in str(e) or waited + delay > self.rate_limit_wait:
+                    raise
+                await asyncio.sleep(delay)
+                waited += delay
+                delay = min(delay * 2, 60.0)
 
     async def complete(
         self,
@@ -121,12 +144,10 @@ class LiteLLMGateway:
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]] | None = None,
     ) -> Completion:
-        import litellm
-
         kwargs: dict[str, Any] = {**self.options, "model": model, "messages": messages}
         if tools:
             kwargs["tools"] = tools
-        response = await litellm.acompletion(**kwargs)
+        response = await self._acompletion(**kwargs)
         choice = response.choices[0]
         message = choice.message
         calls = []

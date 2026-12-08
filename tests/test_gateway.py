@@ -48,3 +48,47 @@ def test_assistant_message_round_trip() -> None:
     assert json.loads(msg["tool_calls"][0]["function"]["arguments"]) == {"x": "à"}
     assert "tool_calls" not in assistant_message(Completion(text="fine"))
     assert tool_result_message("call_1", "{}") == {"role": "tool", "tool_call_id": "call_1", "content": "{}"}
+
+
+async def test_rate_limits_are_waited_out_but_exhausted_quota_is_not(monkeypatch) -> None:
+    import litellm
+    from bridge_gateway import LiteLLMGateway
+
+    async def no_sleep(_: float) -> None:
+        return None
+
+    monkeypatch.setattr("asyncio.sleep", no_sleep)
+    calls = {"n": 0}
+
+    async def busy_then_ok(**kwargs):
+        calls["n"] += 1
+        if calls["n"] < 3:
+            raise litellm.RateLimitError("Rate limit reached for gpt-4.1 on tokens per min (TPM)", llm_provider="openai", model="gpt-4.1")
+        return "risposta"
+
+    monkeypatch.setattr(litellm, "acompletion", busy_then_ok)
+    assert await LiteLLMGateway()._acompletion(model="openai/gpt-4.1", messages=[]) == "risposta"
+    assert calls["n"] == 3
+
+    async def no_credit(**kwargs):
+        calls["n"] += 1
+        raise litellm.RateLimitError("You exceeded your current quota (insufficient_quota)", llm_provider="openai", model="gpt-4.1")
+
+    calls["n"] = 0
+    monkeypatch.setattr(litellm, "acompletion", no_credit)
+    try:
+        await LiteLLMGateway()._acompletion(model="openai/gpt-4.1", messages=[])
+    except litellm.RateLimitError:
+        pass
+    else:
+        raise AssertionError("la quota esaurita deve fallire subito")
+    assert calls["n"] == 1
+
+    calls["n"] = 0
+    monkeypatch.setattr(litellm, "acompletion", busy_then_ok)
+    try:
+        await LiteLLMGateway(rate_limit_wait=1)._acompletion(model="openai/gpt-4.1", messages=[])
+    except litellm.RateLimitError:
+        pass
+    else:
+        raise AssertionError("oltre l'attesa massima l'errore deve arrivare")
