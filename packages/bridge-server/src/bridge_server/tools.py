@@ -21,6 +21,10 @@ MACHINE_ARG = "machine"
 REPOSITORY_TOOLS = {"action_search", "action_list", "action_get", "action_create", "action_register"}
 #: Strumenti interni con cui il server sincronizza le azioni tra le macchine: gli agenti non li vedono.
 INTERNAL_TOOLS = {"action_export", "action_install", "action_record"}
+#: Strumenti offerti dal server stesso, non da un runtime.
+SERVER_TOOLS = {"machines_list", "fs_transfer"}
+#: Byte letti e scritti per volta quando un file passa da una macchina all'altra.
+TRANSFER_CHUNK = 4 * 1024 * 1024
 
 
 def local_runtime(workspace: Path, data_dir: Path) -> StdioServerParameters:
@@ -170,7 +174,8 @@ class MachineToolHost(ToolHost):
     (quella del server se c'e' un runtime locale). Il repository delle azioni e' uno solo, sulla macchina
     ``repository``: le azioni si cercano, creano e registrano li', e quando servono altrove il server ne
     installa una copia sulla macchina che le esegue; le verifiche fatte altrove tornano nel repository.
-    Il server aggiunge lo strumento ``machines_list``.
+    Il server aggiunge gli strumenti ``machines_list`` e ``fs_transfer`` (copia di file e cartelle
+    tra macchine, a pezzi, passando per il server: funziona anche se le macchine non si vedono tra loro).
     """
 
     def __init__(self, default: str | None = None, repository: str | None = None):
@@ -232,7 +237,7 @@ class MachineToolHost(ToolHost):
         if (repo := self.repository) is not None and "action_list" in by_name:
             is_error, listed = await self.machines[repo].call_tool("action_list", {})
             for a in [] if is_error else listed["actions"]:
-                if a["id"] not in by_name and a["id"] != "machines_list":  # un'azione non nasconde mai uno strumento
+                if a["id"] not in by_name and a["id"] not in SERVER_TOOLS:  # un'azione non nasconde mai uno strumento
                     actions[a["id"]] = a
         self._owners, self._actions = owners, set(actions)
 
@@ -245,6 +250,24 @@ class MachineToolHost(ToolHost):
                            "the action repository is shared by all machines.",
             "parameters": {"type": "object", "additionalProperties": False, "properties": {}},
         }}]
+        if everywhere:
+            machine_enum = {"type": "string", "enum": everywhere}
+            out.append({"type": "function", "function": {
+                "name": "fs_transfer",
+                "description": "Copy a file or a folder (with everything inside) from one machine to another, "
+                               "or within the same machine. Use it to move inputs to the machine that does the work "
+                               "and to bring results back. Relative paths resolve against each machine's workspace; "
+                               "the copy of a folder is created at destination_path. Binary files are fine.",
+                "parameters": {"type": "object", "additionalProperties": False,
+                               "required": ["source_path", "destination_path"], "properties": {
+                    "source_machine": {**machine_enum, "description": f"Machine to copy from (default: {default})."},
+                    "source_path": {"type": "string", "description": "File or folder to copy."},
+                    "destination_machine": {**machine_enum, "description": f"Machine to copy to (default: {default})."},
+                    "destination_path": {"type": "string", "description": "Path of the copy on the destination machine."},
+                    "overwrite": {"type": "boolean", "default": False,
+                                  "description": "Replace files that already exist at the destination."},
+                }},
+            }})
         for name, tool in by_name.items():
             fn = copy.deepcopy(tool["function"])
             if name not in REPOSITORY_TOOLS:
@@ -272,6 +295,8 @@ class MachineToolHost(ToolHost):
             return False, {"default": self.default, "repository": self.repository, "machines": [
                 {"name": m, "default": m == self.default, **self.info.get(m, {})} for m in sorted(self.machines)
             ]}
+        if name == "fs_transfer":
+            return await self._transfer(arguments)
         if name in INTERNAL_TOOLS:
             return True, f"strumento sconosciuto: {name}"
         arguments = dict(arguments)
@@ -332,6 +357,70 @@ class MachineToolHost(ToolHost):
         if is_error:
             return True, installed
         return False, package["version"]
+
+    # -- trasferimento di file --------------------------------------------------------------
+
+    async def _transfer(self, arguments: dict[str, Any]) -> tuple[bool, Any]:
+        """Copia un file o una cartella tra due macchine leggendo e scrivendo a pezzi in base64."""
+        try:
+            src_name = arguments.get("source_machine") or self._default()
+            dst_name = arguments.get("destination_machine") or self._default()
+        except LookupError as e:
+            return True, str(e)
+        src, dst = self.machines.get(src_name), self.machines.get(dst_name)
+        if src is None or dst is None:
+            missing = src_name if src is None else dst_name
+            return True, f"macchina sconosciuta o non collegata: {missing}. Collegate: {', '.join(sorted(self.machines)) or 'nessuna'}"
+        source, destination = arguments["source_path"], arguments["destination_path"]
+        overwrite = bool(arguments.get("overwrite", False))
+
+        is_dir, listing = await src.call_tool("fs_list", {"path": source, "recursive": True, "max_entries": 100_000})
+        if is_dir:  # fs_list rifiuta i file: e' un file singolo (o non esiste, e lo dira' fs_read)
+            pairs = [(source, destination)]
+        else:
+            if listing["truncated"]:
+                return True, f"la cartella {listing['path']} contiene troppi elementi per un solo trasferimento"
+            root = listing["path"].rstrip("/\\")
+            pairs = []
+            for entry in listing["entries"]:
+                if entry["type"] != "file":
+                    continue
+                rel = entry["path"][len(root):].lstrip("/\\").replace("\\", "/")
+                pairs.append((entry["path"], destination.rstrip("/\\") + "/" + rel))
+
+        copied, total = [], 0
+        for from_path, to_path in pairs:
+            is_error, result = await self._copy_file(src, from_path, dst, to_path, overwrite)
+            if is_error:
+                return True, {"error": result, "copied": copied, "bytes": total} if copied else result
+            copied.append(result["path"])
+            total += result["size_bytes"]
+        return False, {"source_machine": src_name, "destination_machine": dst_name,
+                       "files": copied, "file_count": len(copied), "bytes": total}
+
+    @staticmethod
+    async def _copy_file(src: RuntimeTools, from_path: str, dst: RuntimeTools, to_path: str,
+                         overwrite: bool) -> tuple[bool, Any]:
+        part = to_path + ".bridge-part"
+        offset, first = 0, True
+        while True:
+            is_error, chunk = await src.call_tool("fs_read", {"path": from_path, "encoding": "base64",
+                                                              "offset": offset, "limit": TRANSFER_CHUNK})
+            if is_error:
+                return True, f"lettura di {from_path}: {chunk}"
+            is_error, written = await dst.call_tool("fs_write", {"path": part, "encoding": "base64",
+                                                                 "content": chunk["content"], "append": not first})
+            if is_error:
+                return True, f"scrittura di {to_path}: {written}"
+            first = False
+            offset += chunk["bytes_read"]
+            if chunk["eof"] or chunk["bytes_read"] == 0:
+                break
+        is_error, moved = await dst.call_tool("fs_move", {"source": part, "destination": to_path, "overwrite": overwrite})
+        if is_error:
+            await dst.call_tool("fs_delete", {"path": part})
+            return True, f"{to_path}: {moved}"
+        return False, {"path": moved["destination"], "size_bytes": written["size_bytes"]}
 
     async def stop_all(self) -> None:
         await asyncio.gather(*(r.stop_all() for r in list(self.machines.values())), return_exceptions=True)
