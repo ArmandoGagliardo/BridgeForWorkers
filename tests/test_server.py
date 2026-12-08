@@ -92,6 +92,7 @@ async def test_goal_runs_real_tools_and_completes(paths) -> None:
         await host.close()
 
     assert (paths["ws"] / "goals" / "risultato.txt").read_text() == "fatto"
+    assert (paths["ws"] / "goals" / goal_id).is_dir(), "la cartella di lavoro dell'obiettivo deve esistere"
     types = [e["type"] for e in events.read(subject=goal_id)]
     assert types.count("bridge.tool.called") == 2 and types.count("bridge.tool.completed") == 2
     assert manager.goal(goal_id).summary == "Ho scritto il file."

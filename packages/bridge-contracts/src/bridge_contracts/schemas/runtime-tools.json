@@ -1041,7 +1041,7 @@
     {
       "name": "action_test",
       "phase": 1,
-      "description": "Install the action's dependencies in its isolated environment and run its verification command on this machine. Records the result. It runs the files stored with action_create; editing files in the workspace does not change the action.",
+      "description": "Install the action's dependencies in its isolated environment and run its verification command on this machine. Records the result. It runs the files stored with action_create, inside the action folder (not the workspace), so tests must create their own sample data; editing files in the workspace does not change the action.",
       "input_schema": {
         "type": "object",
         "additionalProperties": false,

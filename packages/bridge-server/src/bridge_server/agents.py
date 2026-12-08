@@ -247,8 +247,10 @@ class GoalManager:
         assert goal is not None
         model = goal.model or self.default_model
         agent_id = f"agent-{goal_id}"
-        system = SYSTEM_PROMPT.format(goal_id=goal_id, workdir=self.workdir_for(goal_id))
+        workdir = self.workdir_for(goal_id)
+        system = SYSTEM_PROMPT.format(goal_id=goal_id, workdir=workdir)
         try:
+            await self._ensure_workdir(workdir)
             for _ in range(self.max_steps):
                 running = self._running[goal_id]
                 tools = await self.tools.list_tools()  # a ogni passo: le azioni appena registrate diventano strumenti
@@ -277,6 +279,15 @@ class GoalManager:
         finally:
             if self.on_finished is not None:
                 await self.on_finished(goal_id)
+
+    async def _ensure_workdir(self, workdir: str) -> None:
+        """La cartella di lavoro indicata all'agente deve esistere sulla macchina."""
+        try:
+            is_error, result = await self.tools.call_tool("fs_write", {"path": f"{workdir}/.bridge-goal", "content": "", "append": True})
+            if is_error:
+                log.warning("cartella di lavoro %s non creata: %s", workdir, result)
+        except Exception:
+            log.warning("cartella di lavoro %s non creata", workdir, exc_info=True)
 
     async def _execute(self, goal_id: str, agent_id: str, call: ToolCall) -> None:
         self.events.emit(
