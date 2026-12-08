@@ -238,7 +238,7 @@ async def test_files_and_folders_travel_between_machines(root: Path, monkeypatch
     scene = root / "officina-ws" / "scena"
     (scene / "dettagli").mkdir(parents=True)
     (scene / "render.png").write_bytes(render)
-    (scene / "dettagli" / "note.txt").write_text("luce calda\n", encoding="utf-8")
+    (scene / "dettagli" / "note.txt").write_bytes(b"luce calda\n")
     (scene / "vuoto.txt").write_bytes(b"")
     (root / "server-ws").mkdir(parents=True)
     (root / "server-ws" / "brief.txt").write_text("rendi la scena\n", encoding="utf-8")
