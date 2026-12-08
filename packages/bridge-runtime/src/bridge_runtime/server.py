@@ -20,7 +20,7 @@ from jsonschema import Draft202012Validator
 from mcp import types
 from mcp.server.lowlevel import Server
 
-from . import __version__, files
+from . import __version__, discovery, files
 from .execution import ExecRegistry
 from .sysinfo import collect_env_info
 
@@ -73,6 +73,7 @@ def machine_tools(workspace: Path, execs: ExecRegistry) -> dict[str, ToolImpl]:
 
     return {
         "env_info": lambda _args: collect_env_info(),
+        "apps_list": discovery.apps_list,
         "exec_run": lambda args: execs.run(args, workspace),
         "exec_stop": exec_stop,
         "fs_read": lambda args: files.fs_read(args, workspace),
