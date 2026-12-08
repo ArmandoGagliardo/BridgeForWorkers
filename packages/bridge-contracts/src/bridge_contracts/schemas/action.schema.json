@@ -40,7 +40,7 @@
       "maxLength": 2000
     },
     "kind": {
-      "description": "Come il runtime esegue l'entrypoint.",
+      "description": "Come il runtime esegue l'entrypoint. python: con l'interprete Python dell'azione (ambiente isolato con dependencies.python), non dentro altre applicazioni: per usare il Python incorporato di un'applicazione (es. bpy di Blender, hou di Houdini) l'entrypoint avvia l'applicazione con il suo script (subprocess, riga di comando) e ne legge il risultato.",
       "enum": ["python", "powershell", "shell", "node", "executable", "gui_sequence"]
     },
     "entrypoint": {
@@ -125,7 +125,7 @@
       }
     },
     "verification": {
-      "description": "Metodo di verifica. Il comando gira nella cartella dell'azione (non nel workspace) e deve uscire con codice 0 se l'azione funziona: i test creano da soli i dati di prova, cosi' la verifica vale su qualunque macchina.",
+      "description": "Metodo di verifica. Il comando gira nella cartella dell'azione (non nel workspace) e deve uscire con codice 0 se l'azione funziona: i test creano da soli i dati di prova, cosi' la verifica vale su qualunque macchina. Il test deve controllare il risultato prodotto (file, valori), non solo il codice di uscita: molte applicazioni escono con 0 anche quando il loro script fallisce.",
       "type": "object",
       "additionalProperties": false,
       "required": ["command"],
