@@ -149,6 +149,10 @@ function connect() {
       clearTimeout(refresh);
       refresh = setTimeout(loadGoals, 150);
     }
+    if (e.type.startsWith("bridge.machine.")) {
+      clearTimeout(state.machineRefresh);
+      state.machineRefresh = setTimeout(() => { loadMachines(); showMachines(); }, 200);
+    }
     if (e.type.startsWith("bridge.action.")) {
       clearTimeout(state.actionRefresh);
       state.actionRefresh = setTimeout(loadActions, 300);
@@ -156,6 +160,41 @@ function connect() {
   };
   ws.onclose = () => setTimeout(connect, 2000);
 }
+
+// ------------------------------------------------------------------ macchine
+
+async function loadMachines() {
+  const listed = await api("/api/machines");
+  $("#machine-list").replaceChildren(...listed.machines.map((m) =>
+    el("li", {},
+      el("span", { class: "title", text: m.name }),
+      el("span", { class: `badge ${m.kind === "locale" ? "s-completed" : "s-running"}`, text: m.kind || "" }),
+      m.default ? el("span", { class: "badge", text: "predefinita" }) : null,
+      el("span", { class: "muted", text: [m.os, m.hostname, m.architecture].filter(Boolean).join(" · ") }))));
+  if (!listed.machines.length) $("#machine-list").replaceChildren(el("li", { class: "muted", text: "Nessuna macchina collegata." }));
+  const tokens = await api("/api/machines/tokens");
+  $("#token-list").replaceChildren(...tokens.map((t) =>
+    el("li", {},
+      el("span", { class: "title", text: t.label || "token" }),
+      el("span", { class: "muted", text: new Date(t.created_at).toLocaleString("it-IT") }),
+      el("button", { class: "danger", text: "Revoca", onclick: async () => {
+        await api(`/api/machines/tokens/${t.id}`, { method: "DELETE" });
+        loadMachines();
+      } }))));
+}
+
+$("#new-token").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const created = await api("/api/machines/tokens", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ label: $("#token-label").value }),
+  });
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  $("#token-command").textContent =
+    `python -m bridge_runtime --connect ${proto}://${location.host}/api/machines/connect --token ${created.token}`;
+  $("#token-result").hidden = false;
+  $("#token-label").value = "";
+  loadMachines();
+});
 
 // ------------------------------------------------------------------ azioni
 
@@ -255,15 +294,26 @@ for (const tab of document.querySelectorAll(".tab")) {
     for (const t of document.querySelectorAll(".tab")) t.classList.toggle("active", t === tab);
     $("#view-goals").hidden = tab.dataset.view !== "goals";
     $("#view-actions").hidden = tab.dataset.view !== "actions";
+    $("#view-machines").hidden = tab.dataset.view !== "machines";
     if (tab.dataset.view === "actions") loadActions();
+    if (tab.dataset.view === "machines") loadMachines();
   });
+}
+
+function showMachines() {
+  api("/api/machines").then((listed) => {
+    const names = listed.machines.map((m) => m.name);
+    const model = state.config?.default_model ? ` · modello: ${state.config.default_model}` : " · nessun modello predefinito";
+    $("#runtime").textContent = `macchine: ${names.length ? names.join(", ") : "nessuna"}${model}`;
+  }).catch(() => {});
 }
 
 // ------------------------------------------------------------------ avvio
 
 (async () => {
   const config = await api("/api/config");
-  $("#runtime").textContent = `runtime: ${config.runtime}${config.default_model ? ` · modello: ${config.default_model}` : " · nessun modello predefinito"}`;
+  state.config = config;
+  showMachines();
   await loadGoals();
   // parte dalla fine del log: la cronologia di un obiettivo si carica quando lo si apre
   state.lastSeq = config.last_seq;

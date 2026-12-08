@@ -12,6 +12,7 @@
     <nav>
       <button class="tab active" data-view="goals">Obiettivi</button>
       <button class="tab" data-view="actions">Azioni</button>
+      <button class="tab" data-view="machines">Macchine</button>
     </nav>
     <span id="runtime" class="muted"></span>
     <button id="stop-all" class="danger" title="Ferma tutti gli obiettivi e tutti i comandi">Ferma tutto</button>
@@ -56,6 +57,26 @@
     <section class="detail">
       <div id="action-empty" class="empty">Le azioni create dagli agenti compaiono qui.</div>
       <div id="action-detail" hidden></div>
+    </section>
+  </main>
+
+  <main id="view-machines" class="layout" hidden>
+    <aside class="sidebar">
+      <form id="new-token" class="card">
+        <label for="token-label">Collega una macchina</label>
+        <input id="token-label" placeholder="Etichetta, es. workstation-render">
+        <button type="submit" class="primary">Genera token</button>
+      </form>
+      <div id="token-result" class="card" hidden>
+        <p>Su quella macchina, con il Bridge installato, esegui:</p>
+        <pre id="token-command"></pre>
+        <p class="muted">Il token si vede solo ora: conservalo. Funziona anche dietro NAT, senza aprire porte.</p>
+      </div>
+      <ul id="token-list" class="list"></ul>
+    </aside>
+    <section class="detail">
+      <h1>Macchine collegate</h1>
+      <ul id="machine-list" class="list machines"></ul>
     </section>
   </main>
 

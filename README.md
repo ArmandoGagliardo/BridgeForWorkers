@@ -57,9 +57,23 @@ uv run python -m bridge_server --model openai/gpt-4o-mini --runtime http://works
 
 L'interfaccia web e' su http://127.0.0.1:8780: obiettivi con allegati, cronologia in tempo reale di messaggi e chiamate agli strumenti, direttive, stop del singolo obiettivo o di tutto, elenco e dettaglio delle azioni con file e verifiche.
 
-Da riga di comando: `curl -F "text=Converti le PNG in D:\foto in WebP" http://127.0.0.1:8780/api/goals`. Le API principali sono `POST /api/goals` (testo, modello, allegati), `GET /api/goals`, `POST /api/goals/{id}/directives`, `POST /api/goals/{id}/stop`, `POST /api/stop` (ferma tutto), `GET /api/events` e il WebSocket `/api/events/stream`, `GET /api/actions`.
+Da riga di comando: `curl -F "text=Converti le PNG in D:\foto in WebP" http://127.0.0.1:8780/api/goals`. Le API principali sono `POST /api/goals` (testo, modello, allegati), `GET /api/goals`, `POST /api/goals/{id}/directives`, `POST /api/goals/{id}/stop`, `POST /api/stop` (ferma tutto), `GET /api/events` e il WebSocket `/api/events/stream`, `GET /api/actions`, `GET /api/machines` e `/api/machines/tokens`.
 
 Il ciclo dell'agente non contiene strategie: chiede al modello il passo successivo, esegue gli strumenti scelti e registra tutto nel log. Si ferma quando il modello risponde senza strumenti, quando l'utente lo ferma o dopo `--max-steps` passi. Dopo un riavvio, gli obiettivi rimasti in corso riprendono dal log senza ripetere i passi completati; una chiamata interrotta a meta' viene segnalata al modello invece di essere rieseguita.
+
+## Collegare altre macchine
+
+Il modello e il lavoro possono stare su macchine diverse. Su ogni macchina da usare si installa il Bridge e si avvia il runtime, che apre lui la connessione verso il server: funziona dietro NAT e firewall senza aprire porte sulla macchina.
+
+1. Avvia il server in ascolto sulla rete: `uv run python -m bridge_server --model openai/gpt-4.1 --host 0.0.0.0`.
+2. Nell'interfaccia, scheda **Macchine**, genera un token di abbinamento (oppure `POST /api/machines/tokens`). Il token si vede una sola volta; il server ne conserva solo l'hash.
+3. Sulla macchina da collegare:
+
+```powershell
+uv run python -m bridge_runtime --connect ws://SERVER:8780/api/machines/connect --token bft_... --name workstation-render
+```
+
+La macchina compare nella scheda Macchine e gli agenti la vedono con `machines_list`. Ogni strumento ha un argomento facoltativo `machine` per scegliere dove agire; senza, agisce sulla macchina del server (o sulla prima collegata se il server non ha un runtime locale: `--runtime none`). Se la connessione cade il runtime si ricollega da solo; revocando il token la macchina viene scollegata e smette di riprovare.
 
 ## Avviare solo il runtime
 

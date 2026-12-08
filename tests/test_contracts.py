@@ -108,6 +108,8 @@ SAMPLE_DATA = {
     "bridge.action.verified": {"action_id": "text_word_count", "version": "1.0.0", "passed": True, "machine_id": "m1"},
     "bridge.action.registered": {"action_id": "text_word_count", "version": "1.0.0"},
     "bridge.stop.requested": {"scope": "goal", "target_id": "g1"},
+    "bridge.machine.connected": {"name": "workstation-render", "os": "windows", "hostname": "WS-01"},
+    "bridge.machine.disconnected": {"name": "workstation-render"},
     "bridge.error": {"message": "boom"},
 }
 

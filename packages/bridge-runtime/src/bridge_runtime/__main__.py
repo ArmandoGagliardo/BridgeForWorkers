@@ -1,8 +1,15 @@
-"""Avvio del runtime: ``python -m bridge_runtime [--transport http|stdio] [--host H] [--port P]``."""
+"""Avvio del runtime.
+
+- ``python -m bridge_runtime --connect ws://server:8780/api/machines/connect --token T``: si collega a un
+  Bridge Server (anche dietro NAT: la connessione parte da qui).
+- ``python -m bridge_runtime [--transport http|stdio]``: server MCP locale, per client MCP qualsiasi.
+"""
 
 from __future__ import annotations
 
 import argparse
+import logging
+import os
 from pathlib import Path
 
 import anyio
@@ -19,7 +26,13 @@ def main(argv: list[str] | None = None) -> None:
                         help="dati del Bridge: eventi, memoria e azioni (default: ~/.bridge)")
     parser.add_argument("--store", type=Path, default=None,
                         help="cartella dell'Action Repository (default: <data>/actions)")
+    parser.add_argument("--connect", metavar="URL", default=os.environ.get("BRIDGE_SERVER"),
+                        help="collega questa macchina a un Bridge Server, es. ws://server:8780/api/machines/connect (env BRIDGE_SERVER)")
+    parser.add_argument("--token", default=os.environ.get("BRIDGE_TOKEN"), help="token di abbinamento dato dal server (env BRIDGE_TOKEN)")
+    parser.add_argument("--name", default=os.environ.get("BRIDGE_MACHINE"), help="nome della macchina (default: hostname)")
     args = parser.parse_args(argv)
+    if args.connect and not args.token:
+        parser.error("--connect richiede --token (o BRIDGE_TOKEN)")
 
     from .server import build_server, default_data_dir, default_workspace, runtime_tools
 
@@ -27,7 +40,15 @@ def main(argv: list[str] | None = None) -> None:
     data_dir = (args.data or default_data_dir()).expanduser().resolve()
     store = args.store.expanduser().resolve() if args.store else None
     server = build_server(runtime_tools(workspace, data_dir, store_root=store))
-    if args.transport == "stdio":
+    if args.connect:
+        from .remote import serve_forever
+
+        logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+        try:
+            anyio.run(serve_forever, server, args.connect, args.token, args.name)
+        except RuntimeError as e:
+            parser.exit(2, f"bridge-runtime: {e}\n")
+    elif args.transport == "stdio":
         from mcp.server.stdio import stdio_server
 
         async def run_stdio() -> None:

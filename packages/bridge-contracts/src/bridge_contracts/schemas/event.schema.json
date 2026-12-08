@@ -252,6 +252,38 @@
           }
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "bridge.machine.connected"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/machineRef"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "bridge.machine.disconnected"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/machineRef"
+          }
+        }
+      }
     }
   ],
   "$defs": {
@@ -269,7 +301,9 @@
         "bridge.action.verified",
         "bridge.action.registered",
         "bridge.stop.requested",
-        "bridge.error"
+        "bridge.error",
+        "bridge.machine.connected",
+        "bridge.machine.disconnected"
       ]
     },
     "id": {
@@ -576,6 +610,29 @@
           ]
         },
         "summary": {
+          "type": "string"
+        }
+      }
+    },
+    "machineRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 63
+        },
+        "os": {
+          "type": "string"
+        },
+        "hostname": {
+          "type": "string"
+        },
+        "reason": {
           "type": "string"
         }
       }

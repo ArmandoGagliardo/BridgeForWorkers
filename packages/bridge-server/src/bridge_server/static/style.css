@@ -59,3 +59,4 @@ h2 { font-size: 15px; margin: 20px 0 8px; }
 }
 .ev .body, pre { overflow-wrap: anywhere; }
 button:disabled { opacity: .4; cursor: default; }
+#token-command { white-space: pre-wrap; }
