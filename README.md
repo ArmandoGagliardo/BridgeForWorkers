@@ -75,6 +75,22 @@ uv run python -m bridge_runtime --connect ws://SERVER:8780/api/machines/connect 
 
 La macchina compare nella scheda Macchine e gli agenti la vedono con `machines_list`. Ogni strumento ha un argomento facoltativo `machine` per scegliere dove agire; senza, agisce sulla macchina del server (o sulla prima collegata se il server non ha un runtime locale: `--runtime none`). Il repository delle azioni e' uno solo, sulla macchina del server: le azioni si cercano, creano e registrano li'. Quando un agente esegue o verifica un'azione su un'altra macchina, il server vi installa una copia della versione (con le azioni da cui dipende) e riporta l'esito della verifica nel repository, che cosi' sa su quali macchine e sistemi un'azione funziona. Per spostare dati tra macchine gli agenti usano `fs_transfer`, che copia file o cartelle intere (anche binari, a pezzi da 4 MiB) passando per il server: le macchine non devono vedersi tra loro. Se la connessione cade il runtime si ricollega da solo; revocando il token la macchina viene scollegata e smette di riprovare.
 
+### Runtime come servizio
+
+Per non doverlo riavviare a mano, il runtime si installa come servizio dell'utente: parte al login, si riavvia se cade e si ricollega da solo.
+
+```powershell
+uv run python -m bridge_runtime service install --connect ws://SERVER:8780/api/machines/connect --token bft_... --name workstation-render
+uv run python -m bridge_runtime service status
+uv run python -m bridge_runtime service uninstall
+```
+
+- **Windows**: attivita' dell'Utilita' di pianificazione all'accesso dell'utente, senza finestra (`pythonw`). Gira nella sessione dell'utente, quindi vede desktop e applicazioni, cosa che un servizio di Windows non potrebbe fare.
+- **Linux**: unita' `systemctl --user`. Per farla partire all'avvio anche senza login: `loginctl enable-linger $USER`.
+- **macOS**: LaunchAgent dell'utente (`launchctl`).
+
+Il token non compare nella riga di comando del servizio: sta in `~/.bridge/connection.json`, leggibile solo dall'utente. Il log e' in `~/.bridge/runtime.log`. `--dry-run` mostra file e comandi senza cambiare nulla.
+
 ## Avviare solo il runtime
 
 ```powershell
