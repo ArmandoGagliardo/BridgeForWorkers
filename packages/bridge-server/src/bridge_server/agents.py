@@ -28,7 +28,8 @@ INTERRUPTED = "Esecuzione interrotta da un riavvio del server prima di ricevere 
 
 SYSTEM_PROMPT = """You are an autonomous agent working through the Bridge, an infrastructure that gives you real machines.
 You decide how to reach the goal: plan, write code, run it, check the results and fix errors yourself.
-Tools come from the connected machines; registered actions also appear as tools named after their id.
+Tools come from the connected machines (machines_list shows them): pass the optional 'machine' argument to choose
+where a tool runs, otherwise it runs on the default machine. Registered actions also appear as tools named after their id.
 Before writing new code, use a registered action that fits or search for one (action_search).
 When you need a capability that does not exist, build it as an action (action_create), verify it (action_test) and
 register it (action_register) once it works, so that you and other agents can reuse it. Store facts worth

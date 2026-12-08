@@ -357,6 +357,7 @@ dependencies = [
     { name = "mcp" },
     { name = "psutil" },
     { name = "uvicorn" },
+    { name = "websockets" },
 ]
 
 [package.metadata]
@@ -368,6 +369,7 @@ requires-dist = [
     { name = "mcp", specifier = ">=2.3.0" },
     { name = "psutil", specifier = ">=7.2.2" },
     { name = "uvicorn", specifier = ">=0.55.0" },
+    { name = "websockets", specifier = ">=17.4" },
 ]
 
 [[package]]
@@ -378,6 +380,7 @@ dependencies = [
     { name = "bridge-contracts" },
     { name = "bridge-gateway" },
     { name = "bridge-memory" },
+    { name = "bridge-runtime" },
     { name = "fastapi" },
     { name = "mcp" },
     { name = "python-multipart" },
@@ -391,6 +394,7 @@ requires-dist = [
     { name = "bridge-contracts", editable = "packages/bridge-contracts" },
     { name = "bridge-gateway", editable = "packages/bridge-gateway" },
     { name = "bridge-memory", editable = "packages/bridge-memory" },
+    { name = "bridge-runtime", editable = "packages/bridge-runtime" },
     { name = "fastapi", specifier = ">=0.165.0" },
     { name = "mcp", specifier = ">=2.3.0" },
     { name = "python-multipart", specifier = ">=0.0.34" },

@@ -8,6 +8,7 @@ dependencies = [
     "bridge-contracts",
     "bridge-gateway",
     "bridge-memory",
+    "bridge-runtime",
     "fastapi>=0.165.0",
     "mcp>=2.3.0",
     "python-multipart>=0.0.34",
@@ -24,3 +25,4 @@ build-backend = "uv_build"
 bridge-contracts = { workspace = true }
 bridge-memory = { workspace = true }
 bridge-gateway = { workspace = true }
+bridge-runtime = { workspace = true }
