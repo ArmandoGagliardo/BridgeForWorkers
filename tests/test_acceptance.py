@@ -144,7 +144,9 @@ async def test_agent_builds_an_action_and_reuses_it_in_a_new_goal(bridge: Bridge
     second = await bridge.run_goal("Quante righe ha dati/spedizioni.csv e qual e' la somma della colonna 'peso'?")
     log2 = bridge.transcript(second)
     assert bridge.manager.goal(second).status == "completed", log2
-    runs = [c for c in bridge.calls(second, "action_run") if c["arguments"].get("id") == action_id]
+    # riuso diretto (l'azione registrata e' uno strumento con il suo id) o tramite action_run
+    runs = [c for c in bridge.calls(second) if c["tool"] == action_id
+            or (c["tool"] == "action_run" and c["arguments"].get("id") == action_id)]
     assert runs, f"il secondo obiettivo non ha riusato {action_id}\n" + log2
     assert {4.0, 20.0} <= numbers_in(bridge.manager.goal(second).summary), log2
 

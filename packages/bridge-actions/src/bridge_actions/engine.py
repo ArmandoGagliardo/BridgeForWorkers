@@ -252,8 +252,15 @@ class ActionEngine:
             "action_id": action_id, "version": version, "passed": passed, "machine_id": self.machine_id,
             "os": os_name, "exit_code": exit_code, "output_excerpt": verification.output_excerpt,
         })
-        return {"id": action_id, "version": version, "passed": passed, "exit_code": exit_code,
-                "machine_id": self.machine_id, "os": os_name, "output": verification.output_excerpt}
+        result = {"id": action_id, "version": version, "passed": passed, "exit_code": exit_code,
+                  "machine_id": self.machine_id, "os": os_name, "output": verification.output_excerpt}
+        if not passed and self.store.status(action_id, version) == "draft":
+            result["output"] += (
+                f"\n\n[verifica eseguita sui file dell'azione in {self.store.action_dir(action_id, version)}: "
+                "per correggere questa bozza richiama action_create con lo stesso id e la stessa versione e i file "
+                "corretti; i file nel workspace non cambiano l'azione]"
+            )
+        return result
 
     def register(self, action_id: str, version: str) -> dict[str, Any]:
         status = self.store.status(action_id, version)
