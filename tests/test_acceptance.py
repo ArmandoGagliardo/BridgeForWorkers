@@ -6,8 +6,8 @@ effetti concreti: azioni registrate e funzionanti, risultati corretti, file scri
 Nessuna strategia e' suggerita all'agente oltre al prompt di sistema del Bridge.
 
 Gira solo con un modello configurato:
-- OPENAI_API_KEY (modello di default openai/gpt-4o-mini), oppure
-- BRIDGE_E2E_MODEL (es. 'ollama_chat/qwen2.5:14b') e, se serve, BRIDGE_E2E_API_BASE.
+- OPENAI_API_KEY (modello di default openai/gpt-4.1), oppure
+- BRIDGE_ACCEPTANCE_MODEL o BRIDGE_E2E_MODEL (es. 'ollama_chat/qwen2.5:14b') e, se serve, BRIDGE_E2E_API_BASE.
 """
 
 from __future__ import annotations
@@ -26,7 +26,10 @@ from bridge_memory import EventLog
 from bridge_server.agents import GoalManager
 from bridge_server.tools import McpToolHost, local_runtime
 
-MODEL = os.environ.get("BRIDGE_E2E_MODEL") or ("openai/gpt-4o-mini" if os.environ.get("OPENAI_API_KEY") else None)
+# Gli obiettivi di accettazione richiedono un agente capace (scrivere, verificare e correggere codice):
+# con OpenAI il default e' gpt-4.1; gpt-4o-mini resta per il test di collegamento in test_e2e_model.py.
+MODEL = (os.environ.get("BRIDGE_ACCEPTANCE_MODEL") or os.environ.get("BRIDGE_E2E_MODEL")
+         or ("openai/gpt-4.1" if os.environ.get("OPENAI_API_KEY") else None))
 
 pytestmark = [
     pytest.mark.e2e_model,
