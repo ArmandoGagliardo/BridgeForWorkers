@@ -84,6 +84,18 @@ async def test_rate_limits_are_waited_out_but_exhausted_quota_is_not(monkeypatch
         raise AssertionError("la quota esaurita deve fallire subito")
     assert calls["n"] == 1
 
+    async def spend_limit(**kwargs):
+        calls["n"] += 1
+        raise litellm.RateLimitError("Your API key has reached its configured spend limit.", llm_provider="openai", model="gpt-4.1")
+
+    calls["n"] = 0
+    monkeypatch.setattr(litellm, "acompletion", spend_limit)
+    try:
+        await LiteLLMGateway()._acompletion(model="openai/gpt-4.1", messages=[])
+    except litellm.RateLimitError:
+        pass
+    assert calls["n"] == 1
+
     calls["n"] = 0
     monkeypatch.setattr(litellm, "acompletion", busy_then_ok)
     try:

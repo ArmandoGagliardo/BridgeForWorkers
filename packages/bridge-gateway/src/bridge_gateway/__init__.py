@@ -103,6 +103,12 @@ def _parse_arguments(raw: Any) -> tuple[dict[str, Any], str | None]:
     return value, None
 
 
+def _is_quota_exhausted(error: Exception) -> bool:
+    """Credito finito o tetto di spesa raggiunto: aspettare non serve, decide chi gestisce l'account."""
+    text = str(error).lower()
+    return any(marker in text for marker in ("insufficient_quota", "spend limit", "exceeded your current quota", "billing"))
+
+
 class LiteLLMGateway:
     """Implementazione di ModelGateway basata su LiteLLM.
 
@@ -131,7 +137,7 @@ class LiteLLMGateway:
             try:
                 return await litellm.acompletion(**kwargs)
             except litellm.RateLimitError as e:
-                if "insufficient_quota" in str(e) or waited + delay > self.rate_limit_wait:
+                if _is_quota_exhausted(e) or waited + delay > self.rate_limit_wait:
                     raise
                 await asyncio.sleep(delay)
                 waited += delay
