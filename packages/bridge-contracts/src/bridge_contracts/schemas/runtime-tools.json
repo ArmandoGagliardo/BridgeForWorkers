@@ -171,7 +171,7 @@
         "properties": {
           "name_contains": {
             "type": "string",
-            "description": "Case-insensitive filter on the application or executable name."
+            "description": "Case-insensitive filter on the application or executable name; it is also looked up as a program on PATH."
           },
           "programs": {
             "type": "array",

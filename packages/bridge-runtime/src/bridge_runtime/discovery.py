@@ -204,7 +204,8 @@ def apps_list(args: dict[str, Any]) -> dict[str, Any]:
     limit = args.get("limit", 200)
     apps = [a for a in installed_apps() if not needle or needle in a["name"].lower()
             or (a["executable"] and needle in Path(a["executable"]).name.lower())]
-    programs = []
-    for name in args.get("programs", []):
-        programs.append({"name": name, "path": shutil.which(name)})
+    names = list(args.get("programs", []))
+    if needle and needle not in names:  # un programma portatile nel PATH non e' "installato" ma c'e'
+        names.append(needle)
+    programs = [{"name": name, "path": shutil.which(name)} for name in names]
     return {"apps": apps[:limit], "truncated": len(apps) > limit, "programs": programs}
