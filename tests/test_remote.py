@@ -31,7 +31,7 @@ def free_port() -> int:
 
 
 class LiveServer:
-    def __init__(self, root: Path, model: ScriptedModel, *, local: bool = True):
+    def __init__(self, root: Path, model: Any, *, local: bool = True, model_name: str = "scripted", max_steps: int = 200):
         self.root = root
         self.port = free_port()
         self.base = f"http://127.0.0.1:{self.port}"
@@ -39,7 +39,7 @@ class LiveServer:
         self.config = ServerConfig(
             data_dir=root / "server-data",
             runtime=local_runtime(root / "server-ws", root / "server-data") if local else None,
-            default_model="scripted", machine_name="server",
+            default_model=model_name, machine_name="server", max_steps=max_steps,
         )
         self.server = uvicorn.Server(uvicorn.Config(create_app(self.config, gateway=model), host="127.0.0.1", port=self.port, log_level="warning"))
         self.http = httpx.AsyncClient(base_url=self.base, timeout=30)
@@ -66,11 +66,11 @@ class LiveServer:
         self.server.should_exit = True
         await asyncio.wait_for(self.task, 30)
 
-    def start_runtime(self, name: str, token: str) -> subprocess.Popen:
+    def start_runtime(self, name: str, token: str, env: dict[str, str] | None = None) -> subprocess.Popen:
         proc = subprocess.Popen(
             [sys.executable, "-m", "bridge_runtime", "--connect", self.ws_url, "--token", token, "--name", name,
              "--workspace", str(self.root / f"{name}-ws"), "--data", str(self.root / f"{name}-data")],
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env,
         )
         self.runtimes.append(proc)
         return proc
@@ -92,7 +92,7 @@ class LiveServer:
             assert time.monotonic() < deadline, f"macchine collegate: {listed}"
             await asyncio.sleep(0.1)
 
-    async def run_goal(self, text: str, timeout: float = 60) -> dict[str, Any]:
+    async def run_goal(self, text: str, timeout: float = 60) -> dict[str, Any]:  # noqa: ASYNC109
         goal_id = (await self.http.post("/api/goals", data={"text": text})).json()["goal_id"]
         deadline = time.monotonic() + timeout
         while (goal := (await self.http.get(f"/api/goals/{goal_id}")).json())["status"] not in ("completed", "failed"):
