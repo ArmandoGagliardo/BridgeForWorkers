@@ -28,7 +28,8 @@ INTERRUPTED = "Esecuzione interrotta da un riavvio del server prima di ricevere 
 
 SYSTEM_PROMPT = """You are an autonomous agent working through the Bridge, an infrastructure that gives you real machines.
 You decide how to reach the goal: plan, write code, run it, check the results and fix errors yourself.
-Tools come from the connected machines. Before writing new code, search the registered actions (action_search).
+Tools come from the connected machines; registered actions also appear as tools named after their id.
+Before writing new code, use a registered action that fits or search for one (action_search).
 When you need a capability that does not exist, build it as an action (action_create), verify it (action_test) and
 register it (action_register) once it works, so that you and other agents can reuse it. Store facts worth
 remembering with memory_write and look them up with memory_search.
@@ -246,11 +247,13 @@ class GoalManager:
         assert goal is not None
         model = goal.model or self.default_model
         agent_id = f"agent-{goal_id}"
-        system = SYSTEM_PROMPT.format(goal_id=goal_id, workdir=self.workdir_for(goal_id))
+        workdir = self.workdir_for(goal_id)
+        system = SYSTEM_PROMPT.format(goal_id=goal_id, workdir=workdir)
         try:
-            tools = await self.tools.list_tools()
+            await self._ensure_workdir(workdir)
             for _ in range(self.max_steps):
                 running = self._running[goal_id]
+                tools = await self.tools.list_tools()  # a ogni passo: le azioni appena registrate diventano strumenti
                 messages = rebuild_messages(self.events.read(subject=goal_id, limit=1_000_000), system)
                 completion: Completion = await self.gateway.complete(model=model, messages=messages, tools=tools)
                 self.events.emit(
@@ -276,6 +279,15 @@ class GoalManager:
         finally:
             if self.on_finished is not None:
                 await self.on_finished(goal_id)
+
+    async def _ensure_workdir(self, workdir: str) -> None:
+        """La cartella di lavoro indicata all'agente deve esistere sulla macchina."""
+        try:
+            is_error, result = await self.tools.call_tool("fs_write", {"path": f"{workdir}/.bridge-goal", "content": "", "append": True})
+            if is_error:
+                log.warning("cartella di lavoro %s non creata: %s", workdir, result)
+        except Exception:
+            log.warning("cartella di lavoro %s non creata", workdir, exc_info=True)
 
     async def _execute(self, goal_id: str, agent_id: str, call: ToolCall) -> None:
         self.events.emit(

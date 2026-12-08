@@ -10,6 +10,7 @@ def action_tools(engine: ActionEngine) -> dict:
     """Implementazioni degli strumenti action_* del catalogo, pronte per il runtime MCP."""
     return {
         "action_search": lambda a: engine.search(a["query"], a.get("limit", 10), a.get("include_drafts", False)),
+        "action_list": lambda a: engine.list_registered(),
         "action_get": lambda a: engine.get(a["id"], a.get("version")),
         "action_create": lambda a: engine.create(a["manifest"], a["files"]),
         "action_test": lambda a: engine.test(a["id"], a["version"]),

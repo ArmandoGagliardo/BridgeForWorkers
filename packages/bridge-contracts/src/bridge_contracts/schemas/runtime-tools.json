@@ -705,6 +705,56 @@
       }
     },
     {
+      "name": "action_list",
+      "phase": 1,
+      "description": "List every registered action (latest version) with its description and parameter contract. Agents usually see registered actions directly as tools named after their id.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "actions"
+        ],
+        "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "version",
+                "description",
+                "parameters",
+                "compatibility"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "parameters": {
+                  "type": "object"
+                },
+                "compatibility": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "action_search",
       "phase": 1,
       "description": "Search registered actions by meaning and keywords. Returns the best matches with id, version, description and compatibility.",
@@ -934,7 +984,7 @@
     {
       "name": "action_create",
       "phase": 1,
-      "description": "Create a draft action, or replace a draft version, from a manifest (action.yaml contract, see the action schema) and its files. Python actions with entrypoint 'file.py:function' receive parameters as keyword arguments and return a JSON-serialisable dict; other kinds read parameters from the JSON file in BRIDGE_PARAMS_FILE and write their JSON result to BRIDGE_RESULT_FILE. Registered versions are immutable: bump the version to change them.",
+      "description": "Create a draft action, or replace a draft version, from a manifest (action.yaml contract, see the action schema) and its files. Python actions with entrypoint 'file.py:function' receive parameters as keyword arguments and return a JSON-serialisable dict; other kinds read parameters from the JSON file in BRIDGE_PARAMS_FILE and write their JSON result to BRIDGE_RESULT_FILE. Registered versions are immutable: bump the version to change them. The files live in the Action Repository, not in the workspace: to fix a draft, call action_create again with the same id and version and the complete corrected files.",
       "input_schema": {
         "type": "object",
         "additionalProperties": false,
@@ -944,7 +994,8 @@
         ],
         "properties": {
           "manifest": {
-            "type": "object"
+            "type": "object",
+            "x-bridge-contract": "action.schema"
           },
           "files": {
             "description": "Relative path to file content (UTF-8 text).",
@@ -990,7 +1041,7 @@
     {
       "name": "action_test",
       "phase": 1,
-      "description": "Install the action's dependencies in its isolated environment and run its verification command on this machine. Records the result.",
+      "description": "Install the action's dependencies in its isolated environment and run its verification command on this machine. Records the result. It runs the files stored with action_create, inside the action folder (not the workspace), so tests must create their own sample data; editing files in the workspace does not change the action.",
       "input_schema": {
         "type": "object",
         "additionalProperties": false,
@@ -1095,7 +1146,7 @@
     {
       "name": "action_run",
       "phase": 1,
-      "description": "Run an action with parameters validated against its contract. Drafts can be run only by passing their exact version.",
+      "description": "Run an action with parameters validated against its contract. Drafts can be run only by passing their exact version. The action runs with the runtime workspace as current directory, so relative paths in parameters resolve as for the other tools.",
       "input_schema": {
         "type": "object",
         "additionalProperties": false,

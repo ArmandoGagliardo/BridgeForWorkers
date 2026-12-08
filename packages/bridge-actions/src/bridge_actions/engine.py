@@ -125,9 +125,13 @@ class ActionEngine:
         *,
         machine_id: str | None = None,
         on_event: Callable[[dict[str, Any]], None] | None = None,
+        workdir: Path | None = None,
     ):
+        """``workdir``: cartella corrente delle esecuzioni (action_run), cosi' i percorsi relativi nei
+        parametri valgono come per gli altri strumenti della macchina. Senza, la cartella dell'azione."""
         self.store = store
         self.runner = runner
+        self.workdir = workdir
         self.machine_id = machine_id or socket.gethostname()
         self.on_event = on_event
 
@@ -248,8 +252,15 @@ class ActionEngine:
             "action_id": action_id, "version": version, "passed": passed, "machine_id": self.machine_id,
             "os": os_name, "exit_code": exit_code, "output_excerpt": verification.output_excerpt,
         })
-        return {"id": action_id, "version": version, "passed": passed, "exit_code": exit_code,
-                "machine_id": self.machine_id, "os": os_name, "output": verification.output_excerpt}
+        result = {"id": action_id, "version": version, "passed": passed, "exit_code": exit_code,
+                  "machine_id": self.machine_id, "os": os_name, "output": verification.output_excerpt}
+        if not passed and self.store.status(action_id, version) == "draft":
+            result["output"] += (
+                f"\n\n[verifica eseguita sui file dell'azione in {self.store.action_dir(action_id, version)}: "
+                "per correggere questa bozza richiama action_create con lo stesso id e la stessa versione e i file "
+                "corretti; i file nel workspace non cambiano l'azione]"
+            )
+        return result
 
     def register(self, action_id: str, version: str) -> dict[str, Any]:
         status = self.store.status(action_id, version)
@@ -271,6 +282,13 @@ class ActionEngine:
             "verifications": [v.__dict__ for v in self.store.verifications(action_id, version)],
             "versions": [{"version": v, "status": s} for v, s in self.store.versions(action_id)],
         }
+
+    def list_registered(self) -> dict[str, Any]:
+        return {"actions": [
+            {"id": a["id"], "version": a["version"], "description": a["manifest"]["description"],
+             "parameters": a["manifest"]["parameters"], "compatibility": a["manifest"]["compatibility"]}
+            for a in self.store.registered()
+        ]}
 
     def search(self, query: str, limit: int = 10, include_drafts: bool = False) -> dict[str, Any]:
         return {"results": self.store.search(query, limit, include_drafts)}
@@ -299,7 +317,7 @@ class ActionEngine:
             env["BRIDGE_RESULT_FILE"] = str(result_file)
             argv = self._argv(manifest, action_dir, env_dir, params_file, result_file)
             started = time.monotonic()
-            r = self.runner(argv, cwd=action_dir, env=env, timeout=timeout)
+            r = self.runner(argv, cwd=self.workdir or action_dir, env=env, timeout=timeout)
             duration_ms = int((time.monotonic() - started) * 1000)
             if r["reason"] != "exited" or r["exit_code"] != 0:
                 raise ActionError(

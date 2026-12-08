@@ -125,7 +125,7 @@
       }
     },
     "verification": {
-      "description": "Metodo di verifica. Il comando gira nella cartella dell'azione e deve uscire con codice 0 se l'azione funziona.",
+      "description": "Metodo di verifica. Il comando gira nella cartella dell'azione (non nel workspace) e deve uscire con codice 0 se l'azione funziona: i test creano da soli i dati di prova, cosi' la verifica vale su qualunque macchina.",
       "type": "object",
       "additionalProperties": false,
       "required": ["command"],

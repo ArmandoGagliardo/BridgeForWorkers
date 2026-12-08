@@ -190,6 +190,16 @@ class ActionStore:
             rows = db.execute("SELECT version, status FROM versions WHERE id = ?", (action_id,)).fetchall()
         return sorted(((r["version"], r["status"]) for r in rows), key=lambda v: semver_key(v[0]), reverse=True)
 
+    def registered(self) -> list[dict[str, Any]]:
+        """Ultima versione registrata di ogni azione, con il manifest, ordinate per id."""
+        with self._db() as db:
+            rows = db.execute("SELECT id, version, manifest FROM versions WHERE status = 'registered'").fetchall()
+        latest: dict[str, Any] = {}
+        for r in rows:
+            if r["id"] not in latest or semver_key(r["version"]) > semver_key(latest[r["id"]]["version"]):
+                latest[r["id"]] = {"id": r["id"], "version": r["version"], "manifest": json.loads(r["manifest"])}
+        return [latest[k] for k in sorted(latest)]
+
     def latest_registered(self, action_id: str) -> str | None:
         return next((v for v, s in self.versions(action_id) if s == "registered"), None)
 
