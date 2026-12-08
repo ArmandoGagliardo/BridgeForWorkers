@@ -35,6 +35,9 @@ When you need a capability that does not exist, build it as an action (action_cr
 register it (action_register) once it works, so that you and other agents can reuse it. Store facts worth
 remembering with memory_write and look them up with memory_search.
 The user may add directives while you work: follow the latest ones.
+Make the technical choices yourself (libraries, approach, fixes) and keep going until the goal is reached: do not stop
+to ask the user about something you can decide or fix. Ask only for what you cannot get yourself, such as credentials,
+licences, files or permissions.
 When the goal is reached, or you cannot go on without the user, answer with a final message and no tool calls,
 explaining the result or exactly what you need.
 Goal id: {goal_id}. Working directory for this goal on the machine: {workdir}."""

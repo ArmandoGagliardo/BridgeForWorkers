@@ -258,7 +258,8 @@ class ActionEngine:
             result["output"] += (
                 f"\n\n[verifica eseguita sui file dell'azione in {self.store.action_dir(action_id, version)}: "
                 "per correggere questa bozza richiama action_create con lo stesso id e la stessa versione e i file "
-                "corretti; i file nel workspace non cambiano l'azione]"
+                "corretti; i file nel workspace non cambiano l'azione. I pacchetti Python che il codice importa vanno "
+                "elencati in dependencies.python del manifest: il Bridge li installa nell'ambiente isolato dell'azione]"
             )
         return result
 
