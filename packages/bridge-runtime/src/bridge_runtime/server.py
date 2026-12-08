@@ -53,7 +53,10 @@ def runtime_tools(
     execs = execs or ExecRegistry()
     data_dir.mkdir(parents=True, exist_ok=True)
     events = events or EventLog(data_dir / "bridge.db")
-    engine = ActionEngine(ActionStore(store_root or data_dir / "actions"), execs.as_command_runner(workspace), on_event=events.append)
+    workspace.mkdir(parents=True, exist_ok=True)
+    engine = ActionEngine(
+        ActionStore(store_root or data_dir / "actions"), execs.as_command_runner(workspace), on_event=events.append, workdir=workspace
+    )
     memory = MemoryStore(data_dir / "bridge.db")
     return {**machine_tools(workspace, execs), **action_tools(engine), **memory_tools(memory)}
 

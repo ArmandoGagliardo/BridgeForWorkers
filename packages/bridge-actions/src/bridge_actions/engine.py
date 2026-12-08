@@ -125,9 +125,13 @@ class ActionEngine:
         *,
         machine_id: str | None = None,
         on_event: Callable[[dict[str, Any]], None] | None = None,
+        workdir: Path | None = None,
     ):
+        """``workdir``: cartella corrente delle esecuzioni (action_run), cosi' i percorsi relativi nei
+        parametri valgono come per gli altri strumenti della macchina. Senza, la cartella dell'azione."""
         self.store = store
         self.runner = runner
+        self.workdir = workdir
         self.machine_id = machine_id or socket.gethostname()
         self.on_event = on_event
 
@@ -299,7 +303,7 @@ class ActionEngine:
             env["BRIDGE_RESULT_FILE"] = str(result_file)
             argv = self._argv(manifest, action_dir, env_dir, params_file, result_file)
             started = time.monotonic()
-            r = self.runner(argv, cwd=action_dir, env=env, timeout=timeout)
+            r = self.runner(argv, cwd=self.workdir or action_dir, env=env, timeout=timeout)
             duration_ms = int((time.monotonic() - started) * 1000)
             if r["reason"] != "exited" or r["exit_code"] != 0:
                 raise ActionError(

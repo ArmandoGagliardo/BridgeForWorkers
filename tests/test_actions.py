@@ -87,6 +87,12 @@ async def test_full_lifecycle_create_test_register_search_run(server, tmp_path: 
         assert ran["result"]["words"] == 6
         assert ran["result"]["most_common"] == [{"word": "tre", "count": 3}]
 
+        # i percorsi relativi nei parametri valgono rispetto al workspace, come per gli altri strumenti
+        (tmp_path / "ws" / "note").mkdir(parents=True, exist_ok=True)
+        (tmp_path / "ws" / "note" / "a.txt").write_text("alfa beta\n", encoding="utf-8")
+        relative = await call(client, "action_run", {"id": "text_word_count", "parameters": {"path": "note/a.txt"}})
+        assert relative["result"]["words"] == 2
+
         got = await call(client, "action_get", {"id": "text_word_count"})
         assert {f["path"] for f in got["files"]} == {"action.yaml", "main.py", "test_main.py"}
         assert got["verifications"][0]["passed"] is True

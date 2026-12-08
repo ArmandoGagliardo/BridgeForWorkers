@@ -83,7 +83,7 @@ class Bridge:
             if e["type"] == "bridge.tool.called":
                 lines.append(f"-> {d['tool']} {str(d.get('arguments'))[:300]}")
             elif e["type"] == "bridge.tool.completed":
-                lines.append(f"<- {'ERR ' if d.get('is_error') else ''}{str(d.get('result'))[:300]}")
+                lines.append(f"<- {'ERR ' if d.get('is_error') else ''}{str(d.get('result'))[:1500]}")
             elif e["type"] == "bridge.agent.message" and d.get("content"):
                 lines.append(f"## {d['content'][:500]}")
             elif e["type"] == "bridge.goal.status":
