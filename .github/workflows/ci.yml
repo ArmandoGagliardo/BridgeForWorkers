@@ -22,6 +22,18 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - name: Install
         run: uv sync --locked
+      - name: Blender (per il test di accettazione della Fase 2)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 > /dev/null
+          base=https://download.blender.org/release/Blender4.2
+          file=$(curl -fsSL "$base/" | grep -o 'blender-4\.2\.[0-9]*-linux-x64\.tar\.xz' | sort -uV | tail -1)
+          curl -fsSL "$base/$file" | tar -xJ -C "$RUNNER_TEMP"
+          dir="$RUNNER_TEMP/${file%.tar.xz}"
+          "$dir/blender" --version | head -1
+          # non nel PATH: solo il runtime della macchina 'render' del test lo vede
+          echo "BRIDGE_BLENDER_DIR=$dir" >> "$GITHUB_ENV"
       - name: Test
         env:
           # Se il secret non esiste il test end-to-end con modello reale viene saltato.
