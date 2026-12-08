@@ -162,6 +162,119 @@
       }
     },
     {
+      "name": "apps_list",
+      "phase": 2,
+      "description": "List the software installed on this machine (Windows registry, Linux .desktop entries, macOS .app bundles) with version, install folder and executable, and look up programs on PATH. Use it to find which applications exist and where, then work out their scripting interface (command line, API, plugins) yourself.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name_contains": {
+            "type": "string",
+            "description": "Case-insensitive filter on the application or executable name; it is also looked up as a program on PATH."
+          },
+          "programs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "maxItems": 50,
+            "description": "Program names to look up on PATH, e.g. ['blender', 'ffmpeg']."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2000,
+            "default": 200
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "apps",
+          "truncated",
+          "programs"
+        ],
+        "properties": {
+          "apps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "version",
+                "publisher",
+                "location",
+                "executable",
+                "source"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "publisher": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "location": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "executable": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "programs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "path"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "exec_run",
       "phase": 1,
       "description": "Run a command in a shell on this machine and wait for it to finish, time out or be stopped. shell=auto means PowerShell on Windows and bash (or sh) elsewhere. Output is captured; long output is truncated in the middle.",
