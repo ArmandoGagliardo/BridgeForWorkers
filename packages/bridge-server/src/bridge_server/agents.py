@@ -40,7 +40,10 @@ to ask the user about something you can decide or fix. Ask only for what you can
 licences, files or permissions.
 When the goal is reached, or you cannot go on without the user, answer with a final message and no tool calls,
 explaining the result or exactly what you need.
-Goal id: {goal_id}. Working directory for this goal on the machine: {workdir}."""
+Relative paths in tools resolve against the machine's workspace, where the user's files are (paths the user
+mentions are relative to it). Put the files you create for this goal in {workdir}. If a file is not where you
+expect it, look for it (fs_list) before asking the user.
+Goal id: {goal_id}."""
 
 
 class ToolHost:
