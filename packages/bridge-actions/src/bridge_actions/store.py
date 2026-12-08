@@ -305,8 +305,9 @@ class ActionStore:
                 (action_id, version, v.machine_id, v.os, int(v.passed), v.exit_code, v.output_excerpt, v.at),
             )
 
-    def mark_registered(self, action_id: str, version: str) -> None:
-        if not any(v.passed for v in self.verifications(action_id, version)):
+    def mark_registered(self, action_id: str, version: str, *, require_verification: bool = True) -> None:
+        """``require_verification=False`` solo per le copie installate dal repository condiviso, dove la verifica c'e' gia'."""
+        if require_verification and not any(v.passed for v in self.verifications(action_id, version)):
             raise ActionError(f"{action_id} {version} non ha verifiche superate: esegui action_test prima di registrarla")
         with self._db() as db:
             db.execute(

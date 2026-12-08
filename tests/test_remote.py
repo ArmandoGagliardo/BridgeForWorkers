@@ -191,3 +191,37 @@ async def test_machine_reconnects_after_drop_and_revoked_token_disconnects(root:
         await srv.wait_machines(set())
         await asyncio.to_thread(proc.wait, 60)
         assert proc.returncode == 2
+
+
+async def test_action_repository_is_shared_between_machines(root: Path) -> None:
+    import yaml
+    from conftest import EXAMPLE_ACTION
+
+    manifest = yaml.safe_load((EXAMPLE_ACTION / "action.yaml").read_text(encoding="utf-8"))
+    files = {p.name: p.read_text(encoding="utf-8") for p in EXAMPLE_ACTION.iterdir() if p.suffix == ".py"}
+    (root / "officina-ws").mkdir(parents=True)
+    (root / "officina-ws" / "note.txt").write_text("rosso verde verde\n", encoding="utf-8")
+    model = ScriptedModel([
+        call("action_create", {"manifest": manifest, "files": files, "machine": "officina"}),  # 'machine' ignorato: il repository e' uno
+        call("action_test", {"id": "text_word_count", "version": "1.0.0", "machine": "officina"}),
+        call("action_register", {"id": "text_word_count", "version": "1.0.0"}),
+        call("text_word_count", {"path": "note.txt", "top": 1, "machine": "officina"}),
+        say("contate sull'officina"),
+    ])
+    async with LiveServer(root, model) as srv:
+        srv.start_runtime("officina", await srv.token())
+        await srv.wait_machines({"server", "officina"})
+        goal = await srv.run_goal("Crea, verifica sull'officina, registra e usa un'azione")
+        done = [e["data"] for e in goal["events"] if e["type"] == "bridge.tool.completed"]
+        assert all(not d["is_error"] for d in done), done
+        assert done[1]["result"]["passed"] is True
+        assert done[3]["tool"] == "text_word_count"
+        assert done[3]["result"]["result"]["most_common"] == [{"word": "verde", "count": 2}]
+
+        # il repository (sul server) ha la verifica fatta sull'officina ed e' l'unico posto dove l'azione e' nata
+        action = (await srv.http.get("/api/actions/text_word_count")).json()
+        assert action["status"] == "registered"
+        assert [v["passed"] for v in action["verifications"]] == [True]
+
+    assert (root / "server-data" / "actions" / "actions" / "text_word_count" / "1.0.0" / "main.py").is_file()
+    assert (root / "officina-data" / "actions" / "actions" / "text_word_count" / "1.0.0" / "main.py").is_file()
