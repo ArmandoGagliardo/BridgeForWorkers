@@ -16,7 +16,7 @@ from jsonschema import Draft202012Validator
 from mcp import Client
 
 ENV_INFO_SPEC = tools_up_to_phase(0)["env_info"]
-ACTION_TOOLS = ["action_create", "action_get", "action_register", "action_run", "action_search", "action_test", "memory_search", "memory_write"]
+ACTION_TOOLS = ["action_create", "action_get", "action_register", "action_run", "action_list", "action_search", "action_test", "memory_search", "memory_write"]
 EXPECTED_TOOLS = sorted(["env_info", "exec_run", "exec_stop", "fs_read", "fs_write", "fs_list", "fs_move", "fs_delete", "proc_list", "proc_kill"])
 
 
