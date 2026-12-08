@@ -73,7 +73,7 @@ Il modello e il lavoro possono stare su macchine diverse. Su ogni macchina da us
 uv run python -m bridge_runtime --connect ws://SERVER:8780/api/machines/connect --token bft_... --name workstation-render
 ```
 
-La macchina compare nella scheda Macchine e gli agenti la vedono con `machines_list`. Ogni strumento ha un argomento facoltativo `machine` per scegliere dove agire; senza, agisce sulla macchina del server (o sulla prima collegata se il server non ha un runtime locale: `--runtime none`). Se la connessione cade il runtime si ricollega da solo; revocando il token la macchina viene scollegata e smette di riprovare.
+La macchina compare nella scheda Macchine e gli agenti la vedono con `machines_list`. Ogni strumento ha un argomento facoltativo `machine` per scegliere dove agire; senza, agisce sulla macchina del server (o sulla prima collegata se il server non ha un runtime locale: `--runtime none`). Il repository delle azioni e' uno solo, sulla macchina del server: le azioni si cercano, creano e registrano li'. Quando un agente esegue o verifica un'azione su un'altra macchina, il server vi installa una copia della versione (con le azioni da cui dipende) e riporta l'esito della verifica nel repository, che cosi' sa su quali macchine e sistemi un'azione funziona. Se la connessione cade il runtime si ricollega da solo; revocando il token la macchina viene scollegata e smette di riprovare.
 
 ## Avviare solo il runtime
 

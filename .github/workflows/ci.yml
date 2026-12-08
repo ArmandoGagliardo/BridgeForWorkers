@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
 
+# una nuova spinta sullo stesso ramo annulla l'esecuzione precedente (meno token del modello reale sprecati)
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     strategy:

@@ -17,6 +17,10 @@ from .agents import ToolHost
 log = logging.getLogger("bridge.tools")
 
 MACHINE_ARG = "machine"
+#: Strumenti del repository condiviso: agiscono sempre sulla macchina che lo custodisce.
+REPOSITORY_TOOLS = {"action_search", "action_list", "action_get", "action_create", "action_register"}
+#: Strumenti interni con cui il server sincronizza le azioni tra le macchine: gli agenti non li vedono.
+INTERNAL_TOOLS = {"action_export", "action_install", "action_record"}
 
 
 def local_runtime(workspace: Path, data_dir: Path) -> StdioServerParameters:
@@ -32,6 +36,7 @@ class RuntimeTools(ToolHost):
 
     def __init__(self) -> None:
         self._actions: set[str] = set()
+        self.expose_actions = True  # in MachineToolHost le azioni le offre il repository condiviso
 
     async def _client(self) -> Client:
         raise NotImplementedError
@@ -44,7 +49,7 @@ class RuntimeTools(ToolHost):
         tools = [mcp_tool_to_function(t) for t in (await client.list_tools()).tools]
         names = {t["function"]["name"] for t in tools}
         actions: set[str] = set()
-        if "action_list" in names:
+        if self.expose_actions and "action_list" in names:
             is_error, listed = await self.call_tool("action_list", {})
             for a in [] if is_error else listed["actions"]:
                 if a["id"] in names:
@@ -162,19 +167,24 @@ class MachineToolHost(ToolHost):
     """Gli strumenti di tutte le macchine collegate, con un argomento ``machine`` per scegliere dove agire.
 
     Ogni macchina ha il suo runtime; senza ``machine`` lo strumento agisce sulla macchina di default
-    (quella del server se c'e' un runtime locale). Il server aggiunge lo strumento ``machines_list``.
+    (quella del server se c'e' un runtime locale). Il repository delle azioni e' uno solo, sulla macchina
+    ``repository``: le azioni si cercano, creano e registrano li', e quando servono altrove il server ne
+    installa una copia sulla macchina che le esegue; le verifiche fatte altrove tornano nel repository.
+    Il server aggiunge lo strumento ``machines_list``.
     """
 
-    def __init__(self, default: str | None = None):
+    def __init__(self, default: str | None = None, repository: str | None = None):
         self.machines: dict[str, RuntimeTools] = {}
         self.info: dict[str, dict[str, Any]] = {}
         self.default = default
+        self._repository = repository
         self._owners: dict[str, set[str]] = {}  # strumento -> macchine che lo offrono
-        self.changed = asyncio.Event()
+        self._actions: set[str] = set()  # azioni registrate offerte come strumenti
 
     # -- registro ---------------------------------------------------------------------------
 
     def add(self, name: str, runtime: RuntimeTools, info: dict[str, Any] | None = None) -> None:
+        runtime.expose_actions = False
         self.machines[name] = runtime
         self.info[name] = info or {}
         if self.default is None:
@@ -187,6 +197,13 @@ class MachineToolHost(ToolHost):
         self.info.pop(name, None)
         if self.default == name:
             self.default = next(iter(self.machines), None)
+
+    @property
+    def repository(self) -> str | None:
+        """Macchina che custodisce il repository delle azioni: quella indicata, altrimenti quella di default."""
+        if self._repository is not None and self._repository in self.machines:
+            return self._repository
+        return self.default if self.default in self.machines else None
 
     def _default(self) -> str:
         if self.default is None or self.default not in self.machines:
@@ -206,48 +223,115 @@ class MachineToolHost(ToolHost):
                 continue
             for t in tools:
                 name = t["function"]["name"]
+                if name in INTERNAL_TOOLS:
+                    continue
                 owners.setdefault(name, set()).add(machine)
                 by_name.setdefault(name, t)
-        self._owners = owners
+
+        actions: dict[str, dict[str, Any]] = {}
+        if (repo := self.repository) is not None and "action_list" in by_name:
+            is_error, listed = await self.machines[repo].call_tool("action_list", {})
+            for a in [] if is_error else listed["actions"]:
+                if a["id"] not in by_name and a["id"] != "machines_list":  # un'azione non nasconde mai uno strumento
+                    actions[a["id"]] = a
+        self._owners, self._actions = owners, set(actions)
+
         default = self.default
+        everywhere = sorted(self.machines)
         out = [{"type": "function", "function": {
             "name": "machines_list",
             "description": "List the machines connected to this Bridge, with operating system and the default machine. "
-                           "Every other tool takes an optional 'machine' argument to choose where it runs.",
+                           "Every other tool takes an optional 'machine' argument to choose where it runs; "
+                           "the action repository is shared by all machines.",
             "parameters": {"type": "object", "additionalProperties": False, "properties": {}},
         }}]
         for name, tool in by_name.items():
             fn = copy.deepcopy(tool["function"])
-            params = fn.setdefault("parameters", {"type": "object", "properties": {}})
-            params.setdefault("properties", {})
-            available = sorted(owners[name])
-            if MACHINE_ARG not in params["properties"]:
-                params["properties"][MACHINE_ARG] = {
-                    "type": "string", "enum": available,
-                    "description": f"Machine to run on (default: {default if default in available else available[0]}).",
-                }
+            if name not in REPOSITORY_TOOLS:
+                self._add_machine_arg(fn, sorted(owners[name]), default)
+            out.append({"type": "function", "function": fn})
+        for a in actions.values():
+            fn = {"name": a["id"], "description": f"Registered action {a['id']} {a['version']}: {a['description']}",
+                  "parameters": copy.deepcopy(a["parameters"])}
+            self._add_machine_arg(fn, everywhere, default)
             out.append({"type": "function", "function": fn})
         return out
 
+    @staticmethod
+    def _add_machine_arg(fn: dict[str, Any], available: list[str], default: str | None) -> None:
+        params = fn.setdefault("parameters", {"type": "object", "properties": {}})
+        params.setdefault("properties", {})
+        if MACHINE_ARG not in params["properties"] and available:
+            params["properties"][MACHINE_ARG] = {
+                "type": "string", "enum": available,
+                "description": f"Machine to run on (default: {default if default in available else available[0]}).",
+            }
+
     async def call_tool(self, name: str, arguments: dict[str, Any]) -> tuple[bool, Any]:
         if name == "machines_list":
-            return False, {"default": self.default, "machines": [
+            return False, {"default": self.default, "repository": self.repository, "machines": [
                 {"name": m, "default": m == self.default, **self.info.get(m, {})} for m in sorted(self.machines)
             ]}
+        if name in INTERNAL_TOOLS:
+            return True, f"strumento sconosciuto: {name}"
         arguments = dict(arguments)
         machine = arguments.pop(MACHINE_ARG, None)
-        offering = self._owners.get(name)
-        if machine is None:
+        if name in self._actions:  # azione registrata chiamata come strumento
+            name, arguments = "action_run", {"id": name, "parameters": arguments}
+        if name in REPOSITORY_TOOLS:
+            machine = self.repository
+            if machine is None:
+                return True, "nessuna macchina collegata"
+        elif machine is None:
             try:
                 machine = self._default()
             except LookupError as e:
                 return True, str(e)
+            offering = self._owners.get(name)
             if offering and machine not in offering:
                 machine = sorted(offering)[0]
         runtime = self.machines.get(machine)
         if runtime is None:
             return True, f"macchina sconosciuta o non collegata: {machine}. Collegate: {', '.join(sorted(self.machines)) or 'nessuna'}"
+        if name in ("action_run", "action_test") and machine != self.repository and self.repository is not None:
+            return await self._run_elsewhere(name, arguments, machine, runtime)
         return await runtime.call_tool(name, arguments)
+
+    async def _run_elsewhere(self, name: str, arguments: dict[str, Any], machine: str, runtime: RuntimeTools) -> tuple[bool, Any]:
+        """Esegue o verifica un'azione del repository su un'altra macchina, installandone prima una copia."""
+        repo = self.machines[self.repository]  # type: ignore[index]
+        is_error, version = await self._install(repo, runtime, arguments["id"], arguments.get("version"), set())
+        if is_error:
+            return True, version
+        arguments = {**arguments, "version": version}
+        is_error, result = await runtime.call_tool(name, arguments)
+        if name == "action_test" and not is_error:
+            recorded_error, recorded = await repo.call_tool("action_record", {
+                "id": result["id"], "version": result["version"], "verification": {
+                    "machine_id": result["machine_id"], "os": result["os"], "passed": result["passed"],
+                    "exit_code": result["exit_code"], "output": result["output"]}})
+            if recorded_error:
+                log.warning("verifica di %s %s su %s non registrata nel repository: %s", result["id"], result["version"], machine, recorded)
+        return is_error, result
+
+    async def _install(self, repo: RuntimeTools, target: RuntimeTools, action_id: str, version: str | None,
+                       seen: set[str]) -> tuple[bool, Any]:
+        """Installa sulla macchina di destinazione la versione richiesta e, ricorsivamente, le azioni da cui dipende."""
+        args = {"id": action_id} | ({"version": version} if version else {})
+        is_error, package = await repo.call_tool("action_export", args)
+        if is_error:
+            return True, package
+        seen.add(action_id)
+        for dep in package["manifest"].get("dependencies", {}).get("actions", []):
+            if dep["id"] not in seen:
+                dep_error, dep_result = await self._install(repo, target, dep["id"], None, seen)
+                if dep_error:
+                    return True, f"dipendenza {dep['id']}: {dep_result}"
+        is_error, installed = await target.call_tool("action_install", {
+            "manifest": package["manifest"], "files": package["files"], "status": package["status"]})
+        if is_error:
+            return True, installed
+        return False, package["version"]
 
     async def stop_all(self) -> None:
         await asyncio.gather(*(r.stop_all() for r in list(self.machines.values())), return_exceptions=True)

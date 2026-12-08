@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 import psutil
-from bridge_contracts import ContractViolation, make_event, validate_action_manifest
+from bridge_contracts import MANIFEST_FILENAME, ContractViolation, make_event, validate_action_manifest
 from jsonschema import Draft202012Validator
 from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.version import InvalidVersion, Version
@@ -258,7 +258,8 @@ class ActionEngine:
             result["output"] += (
                 f"\n\n[verifica eseguita sui file dell'azione in {self.store.action_dir(action_id, version)}: "
                 "per correggere questa bozza richiama action_create con lo stesso id e la stessa versione e i file "
-                "corretti; i file nel workspace non cambiano l'azione]"
+                "corretti; i file nel workspace non cambiano l'azione. I pacchetti Python che il codice importa vanno "
+                "elencati in dependencies.python del manifest: il Bridge li installa nell'ambiente isolato dell'azione]"
             )
         return result
 
@@ -282,6 +283,47 @@ class ActionEngine:
             "verifications": [v.__dict__ for v in self.store.verifications(action_id, version)],
             "versions": [{"version": v, "status": s} for v, s in self.store.versions(action_id)],
         }
+
+    # ------------------------------------------------------------------ repository condiviso tra macchine
+
+    def export(self, action_id: str, version: str | None = None) -> dict[str, Any]:
+        """Pacchetto completo di una versione (manifest e file di testo), per installarla su un'altra macchina."""
+        version = self.store.resolve(action_id, version)
+        root = self.store.action_dir(action_id, version)
+        files: dict[str, str] = {}
+        for p in sorted(root.rglob("*")):
+            rel = p.relative_to(root).as_posix()
+            if not p.is_file() or "__pycache__" in p.parts or rel == MANIFEST_FILENAME:
+                continue
+            try:
+                files[rel] = p.read_text(encoding="utf-8")
+            except (UnicodeDecodeError, OSError):
+                continue  # i file binari prodotti dalle esecuzioni non fanno parte del pacchetto
+        return {"id": action_id, "version": version, "status": self.store.status(action_id, version),
+                "manifest": self.store.manifest(action_id, version), "files": files}
+
+    def install(self, manifest: dict[str, Any], files: dict[str, str], status: str) -> dict[str, Any]:
+        """Copia locale di una versione del repository condiviso. Una versione gia' registrata qui non cambia."""
+        action_id, version = manifest["id"], manifest["version"]
+        current = self.store.status(action_id, version)
+        if current != "registered":
+            self.store.put_draft(manifest, files)
+            if status == "registered":
+                self.store.mark_registered(action_id, version, require_verification=False)
+        return {"id": action_id, "version": version, "status": self.store.status(action_id, version), "changed": current != "registered"}
+
+    def record(self, action_id: str, version: str, verification: dict[str, Any]) -> dict[str, Any]:
+        """Registra nel repository l'esito di una verifica eseguita su un'altra macchina."""
+        if self.store.status(action_id, version) is None:
+            raise ActionError(f"azione {action_id} {version} inesistente")
+        v = Verification(verification["machine_id"], verification["os"], bool(verification["passed"]),
+                         verification.get("exit_code"), _excerpt(verification.get("output", "")), now())
+        self.store.record_verification(action_id, version, v)
+        self._emit("bridge.action.verified", {
+            "action_id": action_id, "version": version, "passed": v.passed, "machine_id": v.machine_id,
+            "os": v.os, "exit_code": v.exit_code, "output_excerpt": v.output_excerpt,
+        })
+        return {"id": action_id, "version": version, "recorded": True}
 
     def list_registered(self) -> dict[str, Any]:
         return {"actions": [

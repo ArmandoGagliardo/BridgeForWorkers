@@ -27,7 +27,7 @@ from .sysinfo import collect_env_info
 ToolImpl = Callable[[dict[str, Any]], dict[str, Any]]
 
 # Fase della roadmap implementata da questo runtime.
-RUNTIME_PHASE = 1
+RUNTIME_PHASE = 2
 
 
 def default_workspace() -> Path:

@@ -1205,6 +1205,194 @@
       }
     },
     {
+      "name": "action_export",
+      "phase": 2,
+      "description": "Internal, used by the Bridge Server: the full package of an action version (manifest and text files), to install it on another machine.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{2,63}$"
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "version",
+          "status",
+          "manifest",
+          "files"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "registered"
+            ]
+          },
+          "manifest": {
+            "type": "object"
+          },
+          "files": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "action_install",
+      "phase": 2,
+      "description": "Internal, used by the Bridge Server: install on this machine a copy of an action version from the shared repository. A version already registered here is left unchanged.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "manifest",
+          "files",
+          "status"
+        ],
+        "properties": {
+          "manifest": {
+            "type": "object"
+          },
+          "files": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "registered"
+            ]
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "version",
+          "status",
+          "changed"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "registered"
+            ]
+          },
+          "changed": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    {
+      "name": "action_record",
+      "phase": 2,
+      "description": "Internal, used by the Bridge Server: record in this repository the result of a verification run on another machine.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "version",
+          "verification"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{2,63}$"
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verification": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "machine_id",
+              "os",
+              "passed",
+              "output"
+            ],
+            "properties": {
+              "machine_id": {
+                "type": "string"
+              },
+              "os": {
+                "type": "string"
+              },
+              "passed": {
+                "type": "boolean"
+              },
+              "exit_code": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "output": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "version",
+          "recorded"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "recorded": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    {
       "name": "memory_write",
       "phase": 1,
       "description": "Store a note in persistent memory: a fact, a decision, an intermediate result or a solved problem, scoped to a goal or global.",
