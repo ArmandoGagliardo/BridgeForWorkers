@@ -15,13 +15,15 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--workspace", type=Path, default=None,
                         help="base dei percorsi relativi e cartella di lavoro dei comandi (default: ~/BridgeWorkspace)")
+    parser.add_argument("--store", type=Path, default=None,
+                        help="cartella dell'Action Repository (default: ~/.bridge/actions)")
     args = parser.parse_args(argv)
 
-    from .execution import ExecRegistry
-    from .server import build_server, default_workspace, machine_tools
+    from .server import build_server, default_store, default_workspace, runtime_tools
 
     workspace = (args.workspace or default_workspace()).expanduser().resolve()
-    server = build_server(machine_tools(workspace, ExecRegistry()))
+    store = (args.store or default_store()).expanduser().resolve()
+    server = build_server(runtime_tools(workspace, store))
     if args.transport == "stdio":
         from mcp.server.stdio import stdio_server
 
