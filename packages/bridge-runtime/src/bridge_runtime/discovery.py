@@ -8,8 +8,8 @@ Fonti native per ogni sistema: registro di Windows, file .desktop su Linux, bund
 from __future__ import annotations
 
 import configparser
-import os
 import plistlib
+import posixpath
 import shlex
 import shutil
 import sys
@@ -130,9 +130,10 @@ def parse_desktop_entry(text: str, path: str = "") -> App | None:
         if parts and parts[0] == "env":  # env VAR=1 programma ...
             parts = [p for p in parts[1:] if "=" not in p]
         if parts:
-            executable = parts[0] if os.path.isabs(parts[0]) else (shutil.which(parts[0]) or parts[0])
+            executable = parts[0] if posixpath.isabs(parts[0]) else (shutil.which(parts[0]) or parts[0])
+    # i file .desktop esistono solo su Linux/BSD: percorsi POSIX anche se analizzati altrove
     return _app(entry["Name"], version=entry.get("X-AppImage-Version") or None,
-                location=entry.get("Path") or (str(Path(executable).parent) if executable and os.path.isabs(executable) else None),
+                location=entry.get("Path") or (posixpath.dirname(executable) if executable and posixpath.isabs(executable) else None),
                 executable=executable, source=f"desktop:{path}" if path else "desktop")
 
 
